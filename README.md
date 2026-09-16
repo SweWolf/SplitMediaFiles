@@ -6,6 +6,8 @@ A clean Windows desktop application that splits an audio or video file into one 
 
 ## Features
 
+- **Browse, drag & drop, or pass as an argument** — pick the Media File via the browse button, drag a file from Windows Explorer onto the textbox or anywhere in the Input group box, or launch the app with a file path as a command-line argument
+- **Length display** — once a Media File is picked, its duration is shown next to it (e.g. `Length: 1:48:12`, `Length: 3:48`, `Length: 59 s`)
 - **Trim a range** — optionally limit the split to a Start at/End at window instead of using the complete file, with optional fade in/out
 - **Split into segments** — choose either:
   - a fixed **length per segment** (`h:mm:ss`, `m:ss`, or plain/fractional seconds — dot or comma decimal), with any remainder going into the last segment, or
@@ -46,6 +48,16 @@ A clean Windows desktop application that splits an audio or video file into one 
 3. Optionally check **Split into segments** and choose a **Length** or a **Number of Segments**
 4. Confirm the **Output File** path (auto-filled from the input, but can be changed — use `?`/`#` for custom segment numbering)
 5. Click **Split**
+
+### Command-line
+
+You can pass a media file directly as an argument, for example via a shortcut or the Send To menu:
+
+```
+SplitMediaFiles.exe "C:\Videos\MyClip.mp4"
+```
+
+The application will open with that file pre-loaded as the Media File.
 
 ---
 

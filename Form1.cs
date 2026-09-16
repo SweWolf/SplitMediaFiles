@@ -67,8 +67,38 @@ public partial class Form1 : Form
         optSegmentLength.CheckedChanged += (_, _) => UpdateSegmentModeControls();
         optNumberOfSegments.CheckedChanged += (_, _) => UpdateSegmentModeControls();
 
+        // Drag & drop a file either straight onto the Media File textbox or anywhere else in the
+        // Input group box.
+        txtMediaFile.AllowDrop = true;
+        txtMediaFile.DragEnter += OnMediaFileDragEnter;
+        txtMediaFile.DragDrop += TxtMediaFile_DragDrop;
+        grpInput.AllowDrop = true;
+        grpInput.DragEnter += OnMediaFileDragEnter;
+        grpInput.DragDrop += TxtMediaFile_DragDrop;
+
         // Initial visibility matches the checkbox/radio defaults set in the designer.
         ChkSplitIntoSegments_CheckedChanged(this, EventArgs.Empty);
+
+        // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry).
+        string[] args = Environment.GetCommandLineArgs();
+        if (args.Length > 1 && File.Exists(args[1]))
+        {
+            txtMediaFile.Text = args[1];
+            UpdateMediaLength();
+        }
+    }
+
+    private static void OnMediaFileDragEnter(object? sender, DragEventArgs e)
+    {
+        if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true)
+            e.Effect = DragDropEffects.Copy;
+    }
+
+    private void TxtMediaFile_DragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data?.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0) return;
+        txtMediaFile.Text = files[0];
+        UpdateMediaLength();
     }
 
     private void ChkUseTheCompleteFile_CheckedChanged(object? sender, EventArgs e)
