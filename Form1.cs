@@ -24,6 +24,11 @@ public partial class Form1 : Form
     {
         InitializeComponent();
 
+        // Lock the minimum window size to the size laid out in the designer, computed here
+        // (rather than hardcoded) so it accounts for the current display's DPI/font scaling.
+        // The window can still be made larger, and can still be minimized.
+        MinimumSize = Size;
+
         try
         {
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "SplitMediaFiles.ico");
