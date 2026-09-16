@@ -12,6 +12,10 @@ public partial class Form1 : Form
     private static readonly string[] VideoExtensions =
         [".mp4", ".m4v", ".mov", ".mkv", ".avi", ".webm", ".flv", ".wmv"];
 
+    // FFmpeg can decode these (RealVideo/RealAudio) but has no encoder/muxer for them, so they're
+    // accepted as input only — never valid as an output extension.
+    private static readonly string[] InputOnlyVideoExtensions = [".rm", ".rmvb"];
+
     private sealed record Segment(TimeSpan Start, TimeSpan End, bool IsFirst, bool IsLast);
 
     private Process? _ffmpegProcess;
@@ -121,7 +125,8 @@ public partial class Form1 : Form
 
     private static string BuildMediaFilter()
     {
-        string allPattern = string.Join(";", AudioExtensions.Concat(VideoExtensions).Select(e => $"*{e}"));
+        string allPattern = string.Join(";",
+            AudioExtensions.Concat(VideoExtensions).Concat(InputOnlyVideoExtensions).Select(e => $"*{e}"));
         return $"Media files ({allPattern})|{allPattern}|All files (*.*)|*.*";
     }
 
@@ -160,7 +165,7 @@ public partial class Form1 : Form
         string inputExt = Path.GetExtension(media).ToLowerInvariant();
         string outputExt = Path.GetExtension(output).ToLowerInvariant();
         bool inputIsAudio = AudioExtensions.Contains(inputExt);
-        bool inputIsVideo = VideoExtensions.Contains(inputExt);
+        bool inputIsVideo = VideoExtensions.Contains(inputExt) || InputOnlyVideoExtensions.Contains(inputExt);
         bool outputIsAudio = AudioExtensions.Contains(outputExt);
         bool outputIsVideo = VideoExtensions.Contains(outputExt);
 

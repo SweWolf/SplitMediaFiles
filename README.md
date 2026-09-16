@@ -33,7 +33,9 @@ A clean Windows desktop application that splits an audio or video file into one 
 
 | Audio | Video |
 |---|---|
-| `.mp3` `.wav` `.aac` `.m4a` `.flac` `.ogg` `.opus` `.wma` | `.mp4` `.m4v` `.mov` `.mkv` `.avi` `.webm` `.flv` `.wmv` |
+| `.mp3` `.wav` `.aac` `.m4a` `.flac` `.ogg` `.opus` `.wma` | `.mp4` `.m4v` `.mov` `.mkv` `.avi` `.webm` `.flv` `.wmv`, `.rm` `.rmvb` (input only) |
+
+`.rm`/`.rmvb` (RealMedia) can only be used as the input file — FFmpeg can decode old RealVideo/RealAudio content, but it has no encoder for writing new RealMedia files, so they can't be picked as an output format.
 
 ---
 
