@@ -59,6 +59,7 @@ public partial class Form1 : Form
         btnOpenLogFile.Click += BtnOpenLogFile_Click;
 
         txtMediaFile.TextChanged += TxtMediaFile_TextChanged;
+        txtMediaFile.Leave += (_, _) => UpdateMediaLength();
         txtOutputFile.TextChanged += TxtOutputFile_TextChanged;
 
         chkUseTheCompleteFile.CheckedChanged += ChkUseTheCompleteFile_CheckedChanged;
@@ -131,6 +132,51 @@ public partial class Form1 : Form
 
         if (dlg.ShowDialog() != DialogResult.OK) return;
         txtMediaFile.Text = dlg.FileName;
+        UpdateMediaLength();
+    }
+
+    /// <summary>
+    /// Refreshes the "Length: ..." label from the current Media File. Triggered when the user
+    /// leaves the textbox (typed/pasted a path) or right after picking one via the browse dialog —
+    /// not on every keystroke, since that would spawn ffprobe far too often.
+    /// </summary>
+    private async void UpdateMediaLength()
+    {
+        string media = txtMediaFile.Text.Trim();
+        if (string.IsNullOrEmpty(media) || !File.Exists(media))
+        {
+            lblLength.Text = "";
+            return;
+        }
+
+        string? ffmpeg = FindFFmpeg();
+        if (ffmpeg == null)
+        {
+            lblLength.Text = "";
+            return;
+        }
+
+        TimeSpan duration = await Task.Run(() => GetMediaDuration(ffmpeg, media));
+
+        // The textbox may have changed again while probing; don't overwrite with stale info.
+        if (txtMediaFile.Text.Trim() != media) return;
+
+        lblLength.Text = duration > TimeSpan.Zero ? $"Length: {FormatLengthDisplay(duration)}" : "";
+    }
+
+    /// <summary>"1:48:12" once an hour is reached, "3:48" under an hour, "59 s" under a minute.</summary>
+    private static string FormatLengthDisplay(TimeSpan t)
+    {
+        // Round to whole seconds first so the bucket (h/m/s) is chosen from the displayed value,
+        // not the raw fractional one — otherwise e.g. 59.6s would show "60 s" instead of "1:00".
+        int totalSeconds = (int)Math.Round(t.TotalSeconds, MidpointRounding.AwayFromZero);
+        int hours = totalSeconds / 3600;
+        int minutes = totalSeconds % 3600 / 60;
+        int seconds = totalSeconds % 60;
+
+        if (hours >= 1) return $"{hours}:{minutes:D2}:{seconds:D2}";
+        if (minutes >= 1) return $"{minutes}:{seconds:D2}";
+        return $"{seconds} s";
     }
 
     private static string BuildMediaFilter()

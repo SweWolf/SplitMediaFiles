@@ -28,6 +28,7 @@ partial class Form1
     /// </summary>
     private void InitializeComponent()
     {
+        components = new System.ComponentModel.Container();
         txtMediaFile = new TextBox();
         label1 = new Label();
         btnBrowseForMediaFile = new Button();
@@ -62,21 +63,15 @@ partial class Form1
         btnOpenLogFile = new Button();
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
-        components = new System.ComponentModel.Container();
         toolTip = new ToolTip(components);
+        lblLength = new Label();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
         SuspendLayout();
-        //
-        // toolTip
-        //
-        toolTip.AutoPopDelay = 15000;
-        toolTip.InitialDelay = 400;
-        toolTip.ReshowDelay = 100;
-        //
+        // 
         // txtMediaFile
-        //
+        // 
         txtMediaFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtMediaFile.Location = new Point(20, 49);
         txtMediaFile.Name = "txtMediaFile";
@@ -104,6 +99,7 @@ partial class Form1
         // 
         // grpInput
         // 
+        grpInput.Controls.Add(lblLength);
         grpInput.Controls.Add(lblFadeOut);
         grpInput.Controls.Add(lblFadeIn);
         grpInput.Controls.Add(txtFadeOutLength);
@@ -421,6 +417,20 @@ partial class Form1
         btnOpenFile.Text = "Open File";
         btnOpenFile.UseVisualStyleBackColor = true;
         // 
+        // toolTip
+        // 
+        toolTip.AutoPopDelay = 15000;
+        toolTip.InitialDelay = 400;
+        toolTip.ReshowDelay = 100;
+        // 
+        // lblLength
+        // 
+        lblLength.AutoSize = true;
+        lblLength.Location = new Point(782, 53);
+        lblLength.Name = "lblLength";
+        lblLength.Size = new Size(0, 21);
+        lblLength.TabIndex = 32;
+        // 
         // Form1
         // 
         AcceptButton = btnSplit;
@@ -488,4 +498,5 @@ partial class Form1
     private TextBox txtNoOfSegments;
     private RadioButton optNumberOfSegments;
     private ToolTip toolTip;
+    private Label lblLength;
 }
