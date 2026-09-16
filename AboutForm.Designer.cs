@@ -156,7 +156,7 @@ partial class AboutForm
         lnkGitHub.Name = "lnkGitHub";
         lnkGitHub.TabIndex = 2;
         lnkGitHub.TabStop = true;
-        lnkGitHub.Text = "https://github.com/SweWolf";
+        lnkGitHub.Text = "https://github.com/SweWolf/SplitMediaFiles";
         lnkGitHub.LinkClicked += lnkGitHub_LinkClicked;
 
         // lblBuiltWithHeader

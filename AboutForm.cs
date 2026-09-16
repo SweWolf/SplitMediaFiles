@@ -54,7 +54,7 @@ public partial class AboutForm : Form
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
-            FileName        = "https://github.com/SweWolf",
+            FileName        = "https://github.com/SweWolf/SplitMediaFiles",
             UseShellExecute = true,
         });
     }
