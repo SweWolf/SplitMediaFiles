@@ -33,6 +33,16 @@ public partial class Form1 : Form
         // The window can still be made larger, and can still be minimized.
         MinimumSize = Size;
 
+        toolTip.SetToolTip(txtMediaFile,
+            "Supported input formats:\n" +
+            $"Audio: {string.Join(", ", AudioExtensions)}\n" +
+            $"Video: {string.Join(", ", VideoExtensions)}\n" +
+            $"Video (input only): {string.Join(", ", InputOnlyVideoExtensions)}");
+        toolTip.SetToolTip(txtOutputFile,
+            "Supported output formats:\n" +
+            $"Audio: {string.Join(", ", AudioExtensions)}\n" +
+            $"Video: {string.Join(", ", VideoExtensions)}");
+
         try
         {
             string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "SplitMediaFiles.ico");

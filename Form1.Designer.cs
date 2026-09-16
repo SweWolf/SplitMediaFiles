@@ -62,13 +62,21 @@ partial class Form1
         btnOpenLogFile = new Button();
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
+        components = new System.ComponentModel.Container();
+        toolTip = new ToolTip(components);
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
         SuspendLayout();
-        // 
+        //
+        // toolTip
+        //
+        toolTip.AutoPopDelay = 15000;
+        toolTip.InitialDelay = 400;
+        toolTip.ReshowDelay = 100;
+        //
         // txtMediaFile
-        // 
+        //
         txtMediaFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         txtMediaFile.Location = new Point(20, 49);
         txtMediaFile.Name = "txtMediaFile";
@@ -479,4 +487,5 @@ partial class Form1
     private RadioButton optSegmentLength;
     private TextBox txtNoOfSegments;
     private RadioButton optNumberOfSegments;
+    private ToolTip toolTip;
 }
