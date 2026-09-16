@@ -224,6 +224,8 @@ public partial class Form1 : Form
             ? [output]
             : Enumerable.Range(1, segments.Count).Select(i => BuildSegmentFileName(output, i, segments.Count)).ToList();
 
+        if (!EnsureOutputFolderExists(output)) return;
+
         var existing = outputFiles.Where(File.Exists).ToList();
         if (existing.Count > 0)
         {
@@ -413,6 +415,35 @@ public partial class Form1 : Form
         if (val <= 0) return false;
         seconds = val;
         return true;
+    }
+
+    /// <summary>
+    /// Prompts to create the output folder (including any missing parent subfolders) if it
+    /// doesn't exist yet. Returns false (without creating anything) if the user declines or the
+    /// path has no folder component at all.
+    /// </summary>
+    private static bool EnsureOutputFolderExists(string outputPath)
+    {
+        string? folder = Path.GetDirectoryName(outputPath);
+        if (string.IsNullOrEmpty(folder) || Directory.Exists(folder)) return true;
+
+        var answer = MessageBox.Show(
+            $"The folder \"{folder}\" does not exist.\n\nDo you want to create it now?",
+            "Split Media Files", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+
+        if (answer != DialogResult.OK) return false;
+
+        try
+        {
+            Directory.CreateDirectory(folder); // creates any missing intermediate subfolders too
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not create the folder:\n{folder}\n\n{ex.Message}",
+                "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
     }
 
     /// <summary>
