@@ -42,6 +42,8 @@ partial class Form1
         txtInputStart = new TextBox();
         chkUseTheCompleteFile = new CheckBox();
         groupBox2 = new GroupBox();
+        txtSegmentLenght = new TextBox();
+        chkSplitIntoSegments = new CheckBox();
         txtOutputFile = new TextBox();
         label3 = new Label();
         btnBrowseForOutputFile = new Button();
@@ -57,41 +59,43 @@ partial class Form1
         btnOpenLogFile = new Button();
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
+        optSegmentLength = new RadioButton();
+        optNumberOfSegments = new RadioButton();
+        txtNoOfSegments = new TextBox();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
         SuspendLayout();
-        //
+        // 
         // txtMediaFile
-        //
+        // 
         txtMediaFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtMediaFile.Location = new Point(20, 46);
+        txtMediaFile.Location = new Point(20, 49);
         txtMediaFile.Name = "txtMediaFile";
         txtMediaFile.Size = new Size(645, 29);
         txtMediaFile.TabIndex = 0;
-        //
+        // 
         // label1
-        //
+        // 
         label1.AutoSize = true;
         label1.Font = new Font("Segoe UI", 12F);
-        label1.Location = new Point(20, 22);
+        label1.Location = new Point(20, 25);
         label1.Name = "label1";
-        label1.Size = new Size(97, 21);
+        label1.Size = new Size(81, 21);
         label1.TabIndex = 1;
         label1.Text = "Media File";
-        //
+        // 
         // btnBrowseForMediaFile
-        //
-        btnBrowseForMediaFile.Location = new Point(696, 46);
+        // 
+        btnBrowseForMediaFile.Location = new Point(696, 49);
         btnBrowseForMediaFile.Name = "btnBrowseForMediaFile";
         btnBrowseForMediaFile.Size = new Size(37, 29);
         btnBrowseForMediaFile.TabIndex = 1;
         btnBrowseForMediaFile.Text = "...";
         btnBrowseForMediaFile.UseVisualStyleBackColor = true;
-        //
+        // 
         // grpInput
-        //
-        grpInput.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+        // 
         grpInput.Controls.Add(lblFadeOut);
         grpInput.Controls.Add(lblFadeIn);
         grpInput.Controls.Add(txtFadeOutLength);
@@ -107,257 +111,314 @@ partial class Form1
         grpInput.Font = new Font("Segoe UI", 12F);
         grpInput.Location = new Point(12, 27);
         grpInput.Name = "grpInput";
-        grpInput.Size = new Size(1042, 466);
+        grpInput.Size = new Size(1042, 213);
         grpInput.TabIndex = 5;
         grpInput.TabStop = false;
         grpInput.Text = "Input";
-        //
+        // 
         // lblFadeOut
-        //
+        // 
         lblFadeOut.AutoSize = true;
-        lblFadeOut.Location = new Point(845, 82);
+        lblFadeOut.Location = new Point(845, 98);
         lblFadeOut.Name = "lblFadeOut";
         lblFadeOut.Size = new Size(90, 21);
         lblFadeOut.TabIndex = 31;
         lblFadeOut.Text = "Fade out (s)";
         lblFadeOut.Visible = false;
-        //
+        // 
         // lblFadeIn
-        //
+        // 
         lblFadeIn.AutoSize = true;
-        lblFadeIn.Location = new Point(657, 82);
+        lblFadeIn.Location = new Point(657, 98);
         lblFadeIn.Name = "lblFadeIn";
         lblFadeIn.Size = new Size(80, 21);
         lblFadeIn.TabIndex = 30;
         lblFadeIn.Text = "Fade in (s)";
         lblFadeIn.Visible = false;
-        //
+        // 
         // txtFadeOutLength
-        //
-        txtFadeOutLength.Location = new Point(941, 79);
+        // 
+        txtFadeOutLength.Location = new Point(941, 95);
         txtFadeOutLength.Name = "txtFadeOutLength";
         txtFadeOutLength.Size = new Size(82, 29);
         txtFadeOutLength.TabIndex = 6;
         txtFadeOutLength.Text = "0";
         txtFadeOutLength.Visible = false;
-        //
+        // 
         // txtFadeInLength
-        //
-        txtFadeInLength.Location = new Point(743, 79);
+        // 
+        txtFadeInLength.Location = new Point(743, 95);
         txtFadeInLength.Name = "txtFadeInLength";
         txtFadeInLength.Size = new Size(82, 29);
         txtFadeInLength.TabIndex = 5;
         txtFadeInLength.Text = "0";
         txtFadeInLength.Visible = false;
-        //
+        // 
         // lblInputEnd
-        //
+        // 
         lblInputEnd.AutoSize = true;
-        lblInputEnd.Location = new Point(461, 82);
+        lblInputEnd.Location = new Point(461, 98);
         lblInputEnd.Name = "lblInputEnd";
         lblInputEnd.Size = new Size(53, 21);
         lblInputEnd.TabIndex = 27;
         lblInputEnd.Text = "End at";
         lblInputEnd.Visible = false;
-        //
+        // 
         // lblInputStart
-        //
+        // 
         lblInputStart.AutoSize = true;
-        lblInputStart.Location = new Point(279, 82);
+        lblInputStart.Location = new Point(279, 98);
         lblInputStart.Name = "lblInputStart";
         lblInputStart.Size = new Size(59, 21);
         lblInputStart.TabIndex = 26;
         lblInputStart.Text = "Start at";
         lblInputStart.Visible = false;
-        //
+        // 
         // txtInputEnd
-        //
-        txtInputEnd.Location = new Point(520, 79);
+        // 
+        txtInputEnd.Location = new Point(520, 95);
         txtInputEnd.Name = "txtInputEnd";
         txtInputEnd.Size = new Size(82, 29);
         txtInputEnd.TabIndex = 4;
         txtInputEnd.Visible = false;
-        //
+        // 
         // txtInputStart
-        //
-        txtInputStart.Location = new Point(344, 79);
+        // 
+        txtInputStart.Location = new Point(344, 95);
         txtInputStart.Name = "txtInputStart";
         txtInputStart.Size = new Size(82, 29);
         txtInputStart.TabIndex = 3;
         txtInputStart.Visible = false;
-        //
+        // 
         // chkUseTheCompleteFile
-        //
+        // 
         chkUseTheCompleteFile.AutoSize = true;
         chkUseTheCompleteFile.Checked = true;
         chkUseTheCompleteFile.CheckState = CheckState.Checked;
-        chkUseTheCompleteFile.Location = new Point(20, 81);
+        chkUseTheCompleteFile.Location = new Point(20, 97);
         chkUseTheCompleteFile.Name = "chkUseTheCompleteFile";
         chkUseTheCompleteFile.Size = new Size(180, 25);
         chkUseTheCompleteFile.TabIndex = 2;
         chkUseTheCompleteFile.Text = "Use the Complete File";
         chkUseTheCompleteFile.UseVisualStyleBackColor = true;
-        //
+        // 
         // groupBox2
-        //
+        // 
         groupBox2.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        groupBox2.Controls.Add(txtNoOfSegments);
+        groupBox2.Controls.Add(optNumberOfSegments);
+        groupBox2.Controls.Add(optSegmentLength);
+        groupBox2.Controls.Add(txtSegmentLenght);
+        groupBox2.Controls.Add(chkSplitIntoSegments);
         groupBox2.Controls.Add(txtOutputFile);
         groupBox2.Controls.Add(label3);
         groupBox2.Controls.Add(btnBrowseForOutputFile);
-        groupBox2.Location = new Point(12, 509);
+        groupBox2.Font = new Font("Segoe UI", 12F);
+        groupBox2.Location = new Point(12, 260);
         groupBox2.Name = "groupBox2";
-        groupBox2.Size = new Size(767, 103);
+        groupBox2.Size = new Size(767, 240);
         groupBox2.TabIndex = 6;
         groupBox2.TabStop = false;
         groupBox2.Text = "Output";
-        //
+        // 
+        // txtSegmentLenght
+        // 
+        txtSegmentLenght.Font = new Font("Segoe UI", 12F);
+        txtSegmentLenght.Location = new Point(461, 32);
+        txtSegmentLenght.Name = "txtSegmentLenght";
+        txtSegmentLenght.Size = new Size(133, 29);
+        txtSegmentLenght.TabIndex = 4;
+        txtSegmentLenght.Visible = false;
+        // 
+        // chkSplitIntoSegments
+        // 
+        chkSplitIntoSegments.AutoSize = true;
+        chkSplitIntoSegments.Font = new Font("Segoe UI", 12F);
+        chkSplitIntoSegments.Location = new Point(17, 34);
+        chkSplitIntoSegments.Name = "chkSplitIntoSegments";
+        chkSplitIntoSegments.Size = new Size(162, 25);
+        chkSplitIntoSegments.TabIndex = 2;
+        chkSplitIntoSegments.Text = "Split into segments";
+        chkSplitIntoSegments.UseVisualStyleBackColor = true;
+        // 
         // txtOutputFile
-        //
+        // 
         txtOutputFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtOutputFile.Location = new Point(22, 52);
+        txtOutputFile.Location = new Point(20, 190);
         txtOutputFile.Name = "txtOutputFile";
         txtOutputFile.Size = new Size(645, 29);
-        txtOutputFile.TabIndex = 0;
-        //
+        txtOutputFile.TabIndex = 7;
+        // 
         // label3
-        //
+        // 
         label3.AutoSize = true;
         label3.Font = new Font("Segoe UI", 12F);
-        label3.Location = new Point(22, 28);
+        label3.Location = new Point(20, 166);
         label3.Name = "label3";
-        label3.Size = new Size(97, 21);
+        label3.Size = new Size(87, 21);
         label3.TabIndex = 1;
         label3.Text = "Output File";
-        //
+        // 
         // btnBrowseForOutputFile
-        //
-        btnBrowseForOutputFile.Location = new Point(698, 52);
+        // 
+        btnBrowseForOutputFile.Location = new Point(696, 190);
         btnBrowseForOutputFile.Name = "btnBrowseForOutputFile";
         btnBrowseForOutputFile.Size = new Size(37, 29);
-        btnBrowseForOutputFile.TabIndex = 1;
+        btnBrowseForOutputFile.TabIndex = 8;
         btnBrowseForOutputFile.Text = "...";
         btnBrowseForOutputFile.UseVisualStyleBackColor = true;
-        //
+        // 
         // btnSplit
-        //
+        // 
         btnSplit.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnSplit.Font = new Font("Segoe UI", 12F);
-        btnSplit.Location = new Point(14, 635);
+        btnSplit.Location = new Point(14, 523);
         btnSplit.Name = "btnSplit";
         btnSplit.Size = new Size(127, 37);
         btnSplit.TabIndex = 2;
         btnSplit.Text = "Split";
         btnSplit.UseVisualStyleBackColor = true;
-        //
+        btnSplit.Click += btnSplit_Click;
+        // 
         // lblEstimatedRemaining
-        //
+        // 
         lblEstimatedRemaining.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblEstimatedRemaining.AutoSize = true;
         lblEstimatedRemaining.Font = new Font("Segoe UI", 10F);
-        lblEstimatedRemaining.Location = new Point(12, 696);
+        lblEstimatedRemaining.Location = new Point(12, 584);
         lblEstimatedRemaining.Name = "lblEstimatedRemaining";
         lblEstimatedRemaining.Size = new Size(186, 19);
         lblEstimatedRemaining.TabIndex = 15;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
-        //
+        // 
         // progressBar
-        //
+        // 
         progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        progressBar.Location = new Point(12, 720);
+        progressBar.Location = new Point(12, 608);
         progressBar.Name = "progressBar";
         progressBar.Size = new Size(1042, 23);
         progressBar.TabIndex = 16;
-        //
+        // 
         // btnCancel
-        //
+        // 
         btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCancel.Enabled = false;
         btnCancel.Font = new Font("Segoe UI", 12F);
-        btnCancel.Location = new Point(160, 635);
+        btnCancel.Location = new Point(160, 523);
         btnCancel.Name = "btnCancel";
         btnCancel.Size = new Size(127, 37);
         btnCancel.TabIndex = 17;
         btnCancel.Text = "Cancel";
         btnCancel.UseVisualStyleBackColor = true;
-        //
+        // 
         // menuStrip
-        //
+        // 
         menuStrip.Items.AddRange(new ToolStripItem[] { menuSetup, helpToolStripMenuItem });
         menuStrip.Location = new Point(0, 0);
         menuStrip.Name = "menuStrip";
         menuStrip.Size = new Size(1066, 24);
         menuStrip.TabIndex = 18;
-        //
+        // 
         // menuSetup
-        //
+        // 
         menuSetup.DropDownItems.AddRange(new ToolStripItem[] { menuCreateShortcut });
         menuSetup.Name = "menuSetup";
         menuSetup.Size = new Size(49, 20);
         menuSetup.Text = "Setup";
-        //
+        // 
         // menuCreateShortcut
-        //
+        // 
         menuCreateShortcut.Name = "menuCreateShortcut";
         menuCreateShortcut.Size = new Size(165, 22);
         menuCreateShortcut.Text = "Create Shortcut...";
         menuCreateShortcut.Click += menuCreateShortcut_Click;
-        //
+        // 
         // helpToolStripMenuItem
-        //
+        // 
         helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { aboutToolStripMenuItem });
         helpToolStripMenuItem.Name = "helpToolStripMenuItem";
         helpToolStripMenuItem.Size = new Size(44, 20);
         helpToolStripMenuItem.Text = "Help";
-        //
+        // 
         // aboutToolStripMenuItem
-        //
+        // 
         aboutToolStripMenuItem.Name = "aboutToolStripMenuItem";
         aboutToolStripMenuItem.Size = new Size(116, 22);
         aboutToolStripMenuItem.Text = "About...";
         aboutToolStripMenuItem.Click += aboutToolStripMenuItem_Click;
-        //
+        // 
         // btnOpenLogFile
-        //
+        // 
         btnOpenLogFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenLogFile.Enabled = false;
         btnOpenLogFile.Font = new Font("Segoe UI", 12F);
-        btnOpenLogFile.Location = new Point(363, 761);
+        btnOpenLogFile.Location = new Point(363, 649);
         btnOpenLogFile.Name = "btnOpenLogFile";
         btnOpenLogFile.Size = new Size(153, 36);
         btnOpenLogFile.TabIndex = 21;
         btnOpenLogFile.Text = "Open Log File";
         btnOpenLogFile.UseVisualStyleBackColor = true;
-        //
+        // 
         // btnOpenFolder
-        //
+        // 
         btnOpenFolder.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFolder.Enabled = false;
         btnOpenFolder.Font = new Font("Segoe UI", 12F);
-        btnOpenFolder.Location = new Point(187, 761);
+        btnOpenFolder.Location = new Point(187, 649);
         btnOpenFolder.Name = "btnOpenFolder";
         btnOpenFolder.Size = new Size(153, 36);
         btnOpenFolder.TabIndex = 20;
         btnOpenFolder.Text = "Open Folder";
         btnOpenFolder.UseVisualStyleBackColor = true;
-        //
+        // 
         // btnOpenFile
-        //
+        // 
         btnOpenFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFile.Enabled = false;
         btnOpenFile.Font = new Font("Segoe UI", 12F);
-        btnOpenFile.Location = new Point(12, 761);
+        btnOpenFile.Location = new Point(12, 649);
         btnOpenFile.Name = "btnOpenFile";
         btnOpenFile.Size = new Size(153, 36);
         btnOpenFile.TabIndex = 19;
         btnOpenFile.Text = "Open File";
         btnOpenFile.UseVisualStyleBackColor = true;
-        //
+        // 
+        // optSegmentLength
+        // 
+        optSegmentLength.AutoSize = true;
+        optSegmentLength.Checked = true;
+        optSegmentLength.Location = new Point(265, 36);
+        optSegmentLength.Name = "optSegmentLength";
+        optSegmentLength.Size = new Size(147, 25);
+        optSegmentLength.TabIndex = 3;
+        optSegmentLength.TabStop = true;
+        optSegmentLength.Text = "Lenght (h:mm:ss)";
+        optSegmentLength.UseVisualStyleBackColor = true;
+        // 
+        // optNumberOfSegments
+        // 
+        optNumberOfSegments.AutoSize = true;
+        optNumberOfSegments.Location = new Point(265, 77);
+        optNumberOfSegments.Name = "optNumberOfSegments";
+        optNumberOfSegments.Size = new Size(177, 25);
+        optNumberOfSegments.TabIndex = 5;
+        optNumberOfSegments.TabStop = true;
+        optNumberOfSegments.Text = "Number of Segments";
+        optNumberOfSegments.UseVisualStyleBackColor = true;
+        // 
+        // txtNoOfSegments
+        // 
+        txtNoOfSegments.Location = new Point(461, 73);
+        txtNoOfSegments.Name = "txtNoOfSegments";
+        txtNoOfSegments.Size = new Size(132, 29);
+        txtNoOfSegments.TabIndex = 6;
+        // 
         // Form1
-        //
+        // 
         AcceptButton = btnSplit;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1066, 809);
+        ClientSize = new Size(1066, 697);
         Controls.Add(btnOpenLogFile);
         Controls.Add(btnOpenFolder);
         Controls.Add(btnOpenFile);
@@ -413,4 +474,9 @@ partial class Form1
     private Label lblFadeIn;
     private TextBox txtFadeOutLength;
     private TextBox txtFadeInLength;
+    private CheckBox chkSplitIntoSegments;
+    private TextBox txtSegmentLenght;
+    private RadioButton optSegmentLength;
+    private TextBox txtNoOfSegments;
+    private RadioButton optNumberOfSegments;
 }
