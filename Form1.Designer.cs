@@ -42,6 +42,9 @@ partial class Form1
         txtInputStart = new TextBox();
         chkUseTheCompleteFile = new CheckBox();
         groupBox2 = new GroupBox();
+        txtNoOfSegments = new TextBox();
+        optNumberOfSegments = new RadioButton();
+        optSegmentLength = new RadioButton();
         txtSegmentLenght = new TextBox();
         chkSplitIntoSegments = new CheckBox();
         txtOutputFile = new TextBox();
@@ -59,9 +62,6 @@ partial class Form1
         btnOpenLogFile = new Button();
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
-        optSegmentLength = new RadioButton();
-        optNumberOfSegments = new RadioButton();
-        txtNoOfSegments = new TextBox();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
@@ -221,6 +221,36 @@ partial class Form1
         groupBox2.TabStop = false;
         groupBox2.Text = "Output";
         // 
+        // txtNoOfSegments
+        // 
+        txtNoOfSegments.Location = new Point(461, 73);
+        txtNoOfSegments.Name = "txtNoOfSegments";
+        txtNoOfSegments.Size = new Size(132, 29);
+        txtNoOfSegments.TabIndex = 6;
+        // 
+        // optNumberOfSegments
+        // 
+        optNumberOfSegments.AutoSize = true;
+        optNumberOfSegments.Location = new Point(265, 77);
+        optNumberOfSegments.Name = "optNumberOfSegments";
+        optNumberOfSegments.Size = new Size(177, 25);
+        optNumberOfSegments.TabIndex = 5;
+        optNumberOfSegments.TabStop = true;
+        optNumberOfSegments.Text = "Number of Segments";
+        optNumberOfSegments.UseVisualStyleBackColor = true;
+        // 
+        // optSegmentLength
+        // 
+        optSegmentLength.AutoSize = true;
+        optSegmentLength.Checked = true;
+        optSegmentLength.Location = new Point(265, 36);
+        optSegmentLength.Name = "optSegmentLength";
+        optSegmentLength.Size = new Size(147, 25);
+        optSegmentLength.TabIndex = 3;
+        optSegmentLength.TabStop = true;
+        optSegmentLength.Text = "Lenght (h:mm:ss)";
+        optSegmentLength.UseVisualStyleBackColor = true;
+        // 
         // txtSegmentLenght
         // 
         txtSegmentLenght.Font = new Font("Segoe UI", 12F);
@@ -293,7 +323,7 @@ partial class Form1
         // 
         // progressBar
         // 
-        progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         progressBar.Location = new Point(12, 608);
         progressBar.Name = "progressBar";
         progressBar.Size = new Size(1042, 23);
@@ -382,36 +412,6 @@ partial class Form1
         btnOpenFile.TabIndex = 19;
         btnOpenFile.Text = "Open File";
         btnOpenFile.UseVisualStyleBackColor = true;
-        // 
-        // optSegmentLength
-        // 
-        optSegmentLength.AutoSize = true;
-        optSegmentLength.Checked = true;
-        optSegmentLength.Location = new Point(265, 36);
-        optSegmentLength.Name = "optSegmentLength";
-        optSegmentLength.Size = new Size(147, 25);
-        optSegmentLength.TabIndex = 3;
-        optSegmentLength.TabStop = true;
-        optSegmentLength.Text = "Lenght (h:mm:ss)";
-        optSegmentLength.UseVisualStyleBackColor = true;
-        // 
-        // optNumberOfSegments
-        // 
-        optNumberOfSegments.AutoSize = true;
-        optNumberOfSegments.Location = new Point(265, 77);
-        optNumberOfSegments.Name = "optNumberOfSegments";
-        optNumberOfSegments.Size = new Size(177, 25);
-        optNumberOfSegments.TabIndex = 5;
-        optNumberOfSegments.TabStop = true;
-        optNumberOfSegments.Text = "Number of Segments";
-        optNumberOfSegments.UseVisualStyleBackColor = true;
-        // 
-        // txtNoOfSegments
-        // 
-        txtNoOfSegments.Location = new Point(461, 73);
-        txtNoOfSegments.Name = "txtNoOfSegments";
-        txtNoOfSegments.Size = new Size(132, 29);
-        txtNoOfSegments.TabIndex = 6;
         // 
         // Form1
         // 
