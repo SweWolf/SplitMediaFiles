@@ -467,7 +467,7 @@ public partial class Form1 : Form
     }
 
     /// <summary>
-    /// "Output.mp3" -&gt; "Output (part 1).mp3". "Output??.mp3" -&gt; "Output01.mp3" ("?" wins over "#";
+    /// "Output.mp3" -&gt; "Output - part1.mp3". "Output??.mp3" -&gt; "Output01.mp3" ("?" wins over "#";
     /// the run's length sets the zero-padded width, widened only if more digits are needed).
     /// </summary>
     private static string BuildSegmentFileName(string outputPath, int index, int totalCount)
@@ -478,7 +478,7 @@ public partial class Form1 : Form
 
         string finalName = ReplacePlaceholderRun(nameNoExt, '?', index, totalCount)
                          ?? ReplacePlaceholderRun(nameNoExt, '#', index, totalCount)
-                         ?? $"{nameNoExt} (part {index})";
+                         ?? $"{nameNoExt} - part{index}";
 
         return string.IsNullOrEmpty(dir) ? finalName + ext : Path.Combine(dir, finalName + ext);
     }

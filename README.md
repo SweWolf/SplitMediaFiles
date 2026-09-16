@@ -11,7 +11,7 @@ A clean Windows desktop application that splits an audio or video file into one 
   - a fixed **length per segment** (`h:mm:ss`, `m:ss`, or plain/fractional seconds — dot or comma decimal), with any remainder going into the last segment, or
   - a fixed **number of segments**, each as close to equal length as possible (rounded to whole seconds)
 - **Fades stay at the true edges** — when segmenting, fade in only applies to the very start of the first segment and fade out only to the very end of the last one, so internal cuts stay clean
-- **Flexible output naming** — a `?` or `#` run in the output filename (e.g. `Output??.mp3`) is replaced with a zero-padded segment number (`Output01.mp3`, `Output02.mp3`, …); without a placeholder, files are named `Output (part 1).mp3`, `Output (part 2).mp3`, …
+- **Flexible output naming** — a `?` or `#` run in the output filename (e.g. `Output??.mp3`) is replaced with a zero-padded segment number (`Output01.mp3`, `Output02.mp3`, …); without a placeholder, files are named `Output - part1.mp3`, `Output - part2.mp3`, …
 - **Audio and video support** — split audio into audio, video into video, or extract just the audio from a video file by giving the output an audio extension; converting an audio file into a video is intentionally not supported
 - **Auto-create the output folder** — if the destination folder (or any of its parent folders) doesn't exist yet, you're asked whether to create it before the split starts
 - **Live progress bar** — shows overall progress across all segments as a percentage with an estimated time remaining
