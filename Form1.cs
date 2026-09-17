@@ -964,6 +964,12 @@ public partial class Form1 : Form
         form.ShowDialog(this);
     }
 
+    private void menuSettings_Click(object? sender, EventArgs e)
+    {
+        using var form = new SettingsForm();
+        form.ShowDialog(this);
+    }
+
     private void aboutToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         using var form = new AboutForm();
