@@ -214,11 +214,19 @@ public partial class Form1 : Form
         txtOutputFile.Text = Path.GetFileNameWithoutExtension(name) + newExt;
     }
 
-    /// <summary>The Output Folder textbox, or the Media File's own folder when left blank.</summary>
+    /// <summary>
+    /// The Output Folder textbox, falling back to the configured default output folder
+    /// (Setup → Settings...), and finally to the Media File's own folder if neither is set.
+    /// </summary>
     private string GetEffectiveOutputFolder(string media)
     {
         string folder = txtOutputFolder.Text.Trim();
-        return string.IsNullOrEmpty(folder) ? Path.GetDirectoryName(media) ?? "" : folder;
+        if (!string.IsNullOrEmpty(folder)) return folder;
+
+        string defaultFolder = AppSettings.DefaultOutputFolder;
+        if (!string.IsNullOrEmpty(defaultFolder)) return defaultFolder;
+
+        return Path.GetDirectoryName(media) ?? "";
     }
 
     private void BtnBrowseOutputFolder_Click(object? sender, EventArgs e)

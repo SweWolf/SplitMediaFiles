@@ -50,5 +50,44 @@ namespace SplitMediaFiles
                 catch { /* never crash the host app */ }
             }
         }
+
+        // -------------------------------------------------------------------------
+        // Default output folder: "" (default, meaning "same folder as the input file")
+        // -------------------------------------------------------------------------
+
+        private static readonly string DefaultOutputFolderFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "default-output-folder.txt");
+
+        private static string? _cachedDefaultOutputFolder;
+
+        public static string DefaultOutputFolder
+        {
+            get
+            {
+                if (_cachedDefaultOutputFolder != null) return _cachedDefaultOutputFolder;
+                try
+                {
+                    if (File.Exists(DefaultOutputFolderFile))
+                    {
+                        _cachedDefaultOutputFolder = File.ReadAllText(DefaultOutputFolderFile, System.Text.Encoding.UTF8).Trim();
+                        return _cachedDefaultOutputFolder;
+                    }
+                }
+                catch { }
+                _cachedDefaultOutputFolder = "";
+                return _cachedDefaultOutputFolder;
+            }
+            set
+            {
+                _cachedDefaultOutputFolder = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(DefaultOutputFolderFile)!);
+                    File.WriteAllText(DefaultOutputFolderFile, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
     }
 }
