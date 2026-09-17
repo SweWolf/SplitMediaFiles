@@ -24,6 +24,11 @@ public partial class Form1 : Form
     private string? _firstOutputFile;
     private List<string> _currentOutputFiles = [];
 
+    // Once a split has actually been started this session, stop auto-picking a default Output
+    // File Type for unsupported input extensions (e.g. .rm/.rmvb) - respect whatever the user
+    // already has selected instead.
+    private bool _hasStartedASplit;
+
     public Form1()
     {
         InitializeComponent();
@@ -154,8 +159,13 @@ public partial class Form1 : Form
             txtOutputFile.Text = Path.GetFileNameWithoutExtension(media);
 
             string inputExt = Path.GetExtension(media);
-            if (!string.IsNullOrEmpty(inputExt))
-                TrySelectComboExtension(inputExt);
+            if (!string.IsNullOrEmpty(inputExt) && !TrySelectComboExtension(inputExt) && !_hasStartedASplit)
+            {
+                // Input type isn't a valid output (e.g. .rm/.rmvb) - default to a sensible video
+                // format, but only before the user's first split this session; once they've split
+                // at least once, respect whatever they already have selected instead.
+                TrySelectComboExtension(".mp4");
+            }
         }
     }
 
@@ -176,16 +186,17 @@ public partial class Form1 : Form
     }
 
     /// <summary>Selects the matching item in the Output File Type combo, if that extension is one of its choices.</summary>
-    private void TrySelectComboExtension(string ext)
+    private bool TrySelectComboExtension(string ext)
     {
         for (int i = 0; i < cboOutputFileType.Items.Count; i++)
         {
             if (string.Equals(cboOutputFileType.Items[i] as string, ext, StringComparison.OrdinalIgnoreCase))
             {
                 cboOutputFileType.SelectedIndex = i;
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /// <summary>
@@ -420,6 +431,7 @@ public partial class Form1 : Form
             if (answer != DialogResult.Yes) return;
         }
 
+        _hasStartedASplit = true;
         btnSplit.Enabled = false;
         btnCancel.Enabled = true;
         btnOpenFile.Enabled = false;
