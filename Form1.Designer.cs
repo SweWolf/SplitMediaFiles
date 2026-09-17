@@ -33,6 +33,7 @@ partial class Form1
         label1 = new Label();
         btnBrowseForMediaFile = new Button();
         grpInput = new GroupBox();
+        lblLength = new Label();
         lblFadeOut = new Label();
         lblFadeIn = new Label();
         txtFadeOutLength = new TextBox();
@@ -64,7 +65,11 @@ partial class Form1
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
         toolTip = new ToolTip(components);
-        lblLength = new Label();
+        txtOutputFolder = new TextBox();
+        label2 = new Label();
+        btnBrowseOutputFolder = new Button();
+        label4 = new Label();
+        cboOutputFileType = new ComboBox();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
@@ -115,10 +120,18 @@ partial class Form1
         grpInput.Font = new Font("Segoe UI", 12F);
         grpInput.Location = new Point(12, 27);
         grpInput.Name = "grpInput";
-        grpInput.Size = new Size(1042, 213);
+        grpInput.Size = new Size(1042, 168);
         grpInput.TabIndex = 5;
         grpInput.TabStop = false;
         grpInput.Text = "Input";
+        // 
+        // lblLength
+        // 
+        lblLength.AutoSize = true;
+        lblLength.Location = new Point(782, 53);
+        lblLength.Name = "lblLength";
+        lblLength.Size = new Size(0, 21);
+        lblLength.TabIndex = 32;
         // 
         // lblFadeOut
         // 
@@ -209,6 +222,11 @@ partial class Form1
         // groupBox2
         // 
         groupBox2.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        groupBox2.Controls.Add(cboOutputFileType);
+        groupBox2.Controls.Add(label4);
+        groupBox2.Controls.Add(btnBrowseOutputFolder);
+        groupBox2.Controls.Add(label2);
+        groupBox2.Controls.Add(txtOutputFolder);
         groupBox2.Controls.Add(txtNoOfSegments);
         groupBox2.Controls.Add(optNumberOfSegments);
         groupBox2.Controls.Add(optSegmentLength);
@@ -218,9 +236,9 @@ partial class Form1
         groupBox2.Controls.Add(label3);
         groupBox2.Controls.Add(btnBrowseForOutputFile);
         groupBox2.Font = new Font("Segoe UI", 12F);
-        groupBox2.Location = new Point(12, 260);
+        groupBox2.Location = new Point(12, 252);
         groupBox2.Name = "groupBox2";
-        groupBox2.Size = new Size(767, 240);
+        groupBox2.Size = new Size(767, 275);
         groupBox2.TabIndex = 6;
         groupBox2.TabStop = false;
         groupBox2.Text = "Output";
@@ -278,24 +296,24 @@ partial class Form1
         // txtOutputFile
         // 
         txtOutputFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtOutputFile.Location = new Point(20, 190);
+        txtOutputFile.Location = new Point(190, 226);
         txtOutputFile.Name = "txtOutputFile";
-        txtOutputFile.Size = new Size(645, 29);
+        txtOutputFile.Size = new Size(472, 29);
         txtOutputFile.TabIndex = 7;
         // 
         // label3
         // 
         label3.AutoSize = true;
         label3.Font = new Font("Segoe UI", 12F);
-        label3.Location = new Point(20, 166);
+        label3.Location = new Point(190, 202);
         label3.Name = "label3";
-        label3.Size = new Size(87, 21);
+        label3.Size = new Size(150, 21);
         label3.TabIndex = 1;
-        label3.Text = "Output File";
+        label3.Text = "Output File Name(s)";
         // 
         // btnBrowseForOutputFile
         // 
-        btnBrowseForOutputFile.Location = new Point(696, 190);
+        btnBrowseForOutputFile.Location = new Point(693, 226);
         btnBrowseForOutputFile.Name = "btnBrowseForOutputFile";
         btnBrowseForOutputFile.Size = new Size(37, 29);
         btnBrowseForOutputFile.TabIndex = 8;
@@ -306,7 +324,7 @@ partial class Form1
         // 
         btnSplit.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnSplit.Font = new Font("Segoe UI", 12F);
-        btnSplit.Location = new Point(14, 523);
+        btnSplit.Location = new Point(14, 550);
         btnSplit.Name = "btnSplit";
         btnSplit.Size = new Size(127, 37);
         btnSplit.TabIndex = 2;
@@ -319,7 +337,7 @@ partial class Form1
         lblEstimatedRemaining.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblEstimatedRemaining.AutoSize = true;
         lblEstimatedRemaining.Font = new Font("Segoe UI", 10F);
-        lblEstimatedRemaining.Location = new Point(12, 584);
+        lblEstimatedRemaining.Location = new Point(12, 611);
         lblEstimatedRemaining.Name = "lblEstimatedRemaining";
         lblEstimatedRemaining.Size = new Size(186, 19);
         lblEstimatedRemaining.TabIndex = 15;
@@ -328,7 +346,7 @@ partial class Form1
         // progressBar
         // 
         progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        progressBar.Location = new Point(12, 608);
+        progressBar.Location = new Point(12, 635);
         progressBar.Name = "progressBar";
         progressBar.Size = new Size(1042, 23);
         progressBar.TabIndex = 16;
@@ -338,7 +356,7 @@ partial class Form1
         btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnCancel.Enabled = false;
         btnCancel.Font = new Font("Segoe UI", 12F);
-        btnCancel.Location = new Point(160, 523);
+        btnCancel.Location = new Point(160, 550);
         btnCancel.Name = "btnCancel";
         btnCancel.Size = new Size(127, 37);
         btnCancel.TabIndex = 17;
@@ -386,7 +404,7 @@ partial class Form1
         btnOpenLogFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenLogFile.Enabled = false;
         btnOpenLogFile.Font = new Font("Segoe UI", 12F);
-        btnOpenLogFile.Location = new Point(363, 649);
+        btnOpenLogFile.Location = new Point(363, 676);
         btnOpenLogFile.Name = "btnOpenLogFile";
         btnOpenLogFile.Size = new Size(153, 36);
         btnOpenLogFile.TabIndex = 21;
@@ -398,7 +416,7 @@ partial class Form1
         btnOpenFolder.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFolder.Enabled = false;
         btnOpenFolder.Font = new Font("Segoe UI", 12F);
-        btnOpenFolder.Location = new Point(187, 649);
+        btnOpenFolder.Location = new Point(187, 676);
         btnOpenFolder.Name = "btnOpenFolder";
         btnOpenFolder.Size = new Size(153, 36);
         btnOpenFolder.TabIndex = 20;
@@ -410,7 +428,7 @@ partial class Form1
         btnOpenFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFile.Enabled = false;
         btnOpenFile.Font = new Font("Segoe UI", 12F);
-        btnOpenFile.Location = new Point(12, 649);
+        btnOpenFile.Location = new Point(12, 676);
         btnOpenFile.Name = "btnOpenFile";
         btnOpenFile.Size = new Size(153, 36);
         btnOpenFile.TabIndex = 19;
@@ -423,20 +441,56 @@ partial class Form1
         toolTip.InitialDelay = 400;
         toolTip.ReshowDelay = 100;
         // 
-        // lblLength
+        // txtOutputFolder
         // 
-        lblLength.AutoSize = true;
-        lblLength.Location = new Point(782, 53);
-        lblLength.Name = "lblLength";
-        lblLength.Size = new Size(0, 21);
-        lblLength.TabIndex = 32;
+        txtOutputFolder.Location = new Point(18, 150);
+        txtOutputFolder.Name = "txtOutputFolder";
+        txtOutputFolder.Size = new Size(644, 29);
+        txtOutputFolder.TabIndex = 9;
+        // 
+        // label2
+        // 
+        label2.AutoSize = true;
+        label2.Font = new Font("Segoe UI", 12F);
+        label2.Location = new Point(14, 126);
+        label2.Name = "label2";
+        label2.Size = new Size(383, 21);
+        label2.TabIndex = 10;
+        label2.Text = "Output Folder (optional, Blank = same as input folder)";
+        // 
+        // btnBrowseOutputFolder
+        // 
+        btnBrowseOutputFolder.Location = new Point(693, 150);
+        btnBrowseOutputFolder.Name = "btnBrowseOutputFolder";
+        btnBrowseOutputFolder.Size = new Size(37, 29);
+        btnBrowseOutputFolder.TabIndex = 11;
+        btnBrowseOutputFolder.Text = "...";
+        btnBrowseOutputFolder.UseVisualStyleBackColor = true;
+        // 
+        // label4
+        // 
+        label4.AutoSize = true;
+        label4.Location = new Point(17, 202);
+        label4.Name = "label4";
+        label4.Size = new Size(123, 21);
+        label4.TabIndex = 12;
+        label4.Text = "Output File Type";
+        // 
+        // cboOutputFileType
+        // 
+        cboOutputFileType.DropDownStyle = ComboBoxStyle.DropDownList;
+        cboOutputFileType.FormattingEnabled = true;
+        cboOutputFileType.Location = new Point(20, 227);
+        cboOutputFileType.Name = "cboOutputFileType";
+        cboOutputFileType.Size = new Size(133, 29);
+        cboOutputFileType.TabIndex = 13;
         // 
         // Form1
         // 
         AcceptButton = btnSplit;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1066, 697);
+        ClientSize = new Size(1066, 724);
         Controls.Add(btnOpenLogFile);
         Controls.Add(btnOpenFolder);
         Controls.Add(btnOpenFile);
@@ -499,4 +553,9 @@ partial class Form1
     private RadioButton optNumberOfSegments;
     private ToolTip toolTip;
     private Label lblLength;
+    private Label label2;
+    private TextBox txtOutputFolder;
+    private ComboBox cboOutputFileType;
+    private Label label4;
+    private Button btnBrowseOutputFolder;
 }

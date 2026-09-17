@@ -38,10 +38,16 @@ public partial class Form1 : Form
             $"Audio: {string.Join(", ", AudioExtensions)}\n" +
             $"Video: {string.Join(", ", VideoExtensions)}\n" +
             $"Video (input only): {string.Join(", ", InputOnlyVideoExtensions)}");
-        toolTip.SetToolTip(txtOutputFile,
+        toolTip.SetToolTip(cboOutputFileType,
             "Supported output formats:\n" +
             $"Audio: {string.Join(", ", AudioExtensions)}\n" +
             $"Video: {string.Join(", ", VideoExtensions)}");
+        toolTip.SetToolTip(txtOutputFile,
+            "Typing your own extension here overrides the Output File Type selection.");
+
+        // Populate before wiring SelectedIndexChanged so the initial default doesn't fire it.
+        cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions).Cast<object>().ToArray());
+        cboOutputFileType.SelectedIndex = 0;
 
         try
         {
@@ -53,6 +59,8 @@ public partial class Form1 : Form
 
         btnBrowseForMediaFile.Click += BtnBrowseForMediaFile_Click;
         btnBrowseForOutputFile.Click += BtnBrowseForOutputFile_Click;
+        btnBrowseOutputFolder.Click += BtnBrowseOutputFolder_Click;
+        cboOutputFileType.SelectedIndexChanged += CboOutputFileType_SelectedIndexChanged;
         btnCancel.Click += BtnCancel_Click;
         btnOpenFile.Click += BtnOpenFile_Click;
         btnOpenFolder.Click += BtnOpenFolder_Click;
@@ -142,14 +150,75 @@ public partial class Form1 : Form
 
         string media = text.Trim();
         if (!string.IsNullOrEmpty(media))
-            txtOutputFile.Text = media;
+        {
+            txtOutputFile.Text = Path.GetFileNameWithoutExtension(media);
+
+            string inputExt = Path.GetExtension(media);
+            if (!string.IsNullOrEmpty(inputExt))
+                TrySelectComboExtension(inputExt);
+        }
     }
 
     private void TxtOutputFile_TextChanged(object? sender, EventArgs e)
     {
         string text = txtOutputFile.Text;
         if (text.Length >= 2 && text[0] == '"' && text[^1] == '"')
+        {
             txtOutputFile.Text = text[1..^1];
+            return;
+        }
+
+        // Keep the combo in sync when the user types a name that already ends in a supported
+        // extension - it just reflects what's typed, it doesn't force anything.
+        string typedExt = Path.GetExtension(text);
+        if (!string.IsNullOrEmpty(typedExt))
+            TrySelectComboExtension(typedExt);
+    }
+
+    /// <summary>Selects the matching item in the Output File Type combo, if that extension is one of its choices.</summary>
+    private void TrySelectComboExtension(string ext)
+    {
+        for (int i = 0; i < cboOutputFileType.Items.Count; i++)
+        {
+            if (string.Equals(cboOutputFileType.Items[i] as string, ext, StringComparison.OrdinalIgnoreCase))
+            {
+                cboOutputFileType.SelectedIndex = i;
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Changing the Output File Type replaces whatever extension is currently on the Output File
+    /// Name field (same convention as a typical Save As "type" dropdown).
+    /// </summary>
+    private void CboOutputFileType_SelectedIndexChanged(object? sender, EventArgs e)
+    {
+        string name = txtOutputFile.Text.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+
+        string? newExt = cboOutputFileType.SelectedItem as string;
+        if (string.IsNullOrEmpty(newExt)) return;
+
+        txtOutputFile.Text = Path.GetFileNameWithoutExtension(name) + newExt;
+    }
+
+    /// <summary>The Output Folder textbox, or the Media File's own folder when left blank.</summary>
+    private string GetEffectiveOutputFolder(string media)
+    {
+        string folder = txtOutputFolder.Text.Trim();
+        return string.IsNullOrEmpty(folder) ? Path.GetDirectoryName(media) ?? "" : folder;
+    }
+
+    private void BtnBrowseOutputFolder_Click(object? sender, EventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Select output folder" };
+
+        string current = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
+        if (Directory.Exists(current)) dlg.SelectedPath = current;
+
+        if (dlg.ShowDialog() != DialogResult.OK) return;
+        txtOutputFolder.Text = dlg.SelectedPath;
     }
 
     private void BtnBrowseForMediaFile_Click(object? sender, EventArgs e)
@@ -225,28 +294,44 @@ public partial class Form1 : Form
             OverwritePrompt = false
         };
 
-        if (!string.IsNullOrWhiteSpace(txtOutputFile.Text))
-            dlg.FileName = txtOutputFile.Text;
+        string name = txtOutputFile.Text.Trim();
+        if (!string.IsNullOrEmpty(name))
+        {
+            string ext = cboOutputFileType.SelectedItem as string ?? AudioExtensions[0];
+            dlg.FileName = Path.HasExtension(name) ? name : name + ext;
+        }
+
+        string folder = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
+        if (Directory.Exists(folder)) dlg.InitialDirectory = folder;
 
         if (dlg.ShowDialog() != DialogResult.OK) return;
-        txtOutputFile.Text = dlg.FileName;
+
+        txtOutputFolder.Text = Path.GetDirectoryName(dlg.FileName) ?? "";
+        txtOutputFile.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
+        TrySelectComboExtension(Path.GetExtension(dlg.FileName));
     }
 
     private async void btnSplit_Click(object sender, EventArgs e)
     {
         string media = txtMediaFile.Text.Trim();
-        string output = txtOutputFile.Text.Trim();
+        string outputName = txtOutputFile.Text.Trim();
 
         if (string.IsNullOrEmpty(media) || !File.Exists(media))
         {
             MessageBox.Show("Please select a valid media file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        if (string.IsNullOrEmpty(output))
+        if (string.IsNullOrEmpty(outputName))
         {
-            MessageBox.Show("Please specify an output file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Please specify an output file name.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
+
+        // A manually-typed extension in the name wins over the Output File Type combo.
+        string outputFileName = Path.HasExtension(outputName)
+            ? outputName
+            : outputName + (cboOutputFileType.SelectedItem as string ?? AudioExtensions[0]);
+        string output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
 
         string inputExt = Path.GetExtension(media).ToLowerInvariant();
         string outputExt = Path.GetExtension(output).ToLowerInvariant();
@@ -813,7 +898,7 @@ public partial class Form1 : Form
             Process.Start("explorer.exe", $"/select,\"{_firstOutputFile}\"");
             return;
         }
-        string? folder = Path.GetDirectoryName(txtOutputFile.Text.Trim());
+        string folder = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
         if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
             Process.Start("explorer.exe", $"\"{folder}\"");
     }
