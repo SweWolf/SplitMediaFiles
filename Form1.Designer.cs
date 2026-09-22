@@ -70,6 +70,7 @@ partial class Form1
         menuSettings = new ToolStripMenuItem();
         helpToolStripMenuItem = new ToolStripMenuItem();
         aboutToolStripMenuItem = new ToolStripMenuItem();
+        menuNewVersion = new ToolStripMenuItem();
         btnOpenLogFile = new Button();
         btnOpenFolder = new Button();
         btnOpenFile = new Button();
@@ -453,7 +454,7 @@ partial class Form1
         // 
         // menuStrip
         // 
-        menuStrip.Items.AddRange(new ToolStripItem[] { menuSetup, helpToolStripMenuItem });
+        menuStrip.Items.AddRange(new ToolStripItem[] { menuSetup, helpToolStripMenuItem, menuNewVersion });
         menuStrip.Location = new Point(0, 0);
         menuStrip.Name = "menuStrip";
         menuStrip.Size = new Size(1066, 24);
@@ -493,7 +494,18 @@ partial class Form1
         aboutToolStripMenuItem.Size = new Size(116, 22);
         aboutToolStripMenuItem.Text = "About...";
         aboutToolStripMenuItem.Click += aboutToolStripMenuItem_Click;
-        // 
+        //
+        // menuNewVersion
+        //
+        menuNewVersion.Alignment = ToolStripItemAlignment.Right;
+        menuNewVersion.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        menuNewVersion.ForeColor = Color.Green;
+        menuNewVersion.Name = "menuNewVersion";
+        menuNewVersion.Size = new Size(142, 20);
+        menuNewVersion.Text = "New Version Available";
+        menuNewVersion.Visible = false;
+        menuNewVersion.Click += menuNewVersion_Click;
+        //
         // btnOpenLogFile
         // 
         btnOpenLogFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -601,6 +613,7 @@ partial class Form1
     private ToolStripMenuItem menuSettings;
     private ToolStripMenuItem helpToolStripMenuItem;
     private ToolStripMenuItem aboutToolStripMenuItem;
+    private ToolStripMenuItem menuNewVersion;
     private Button btnOpenLogFile;
     private Button btnOpenFolder;
     private Button btnOpenFile;

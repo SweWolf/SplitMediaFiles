@@ -37,6 +37,8 @@ public partial class Form1 : Form
     // to it if the user picks Scene Detect but PySceneDetect turns out not to be installed.
     private RadioButton? _lastValidSegmentModeRadio;
 
+    private string? _updateReleasePageUrl;
+
     public Form1()
     {
         InitializeComponent();
@@ -124,6 +126,31 @@ public partial class Form1 : Form
             txtMediaFile.Text = args[1];
             UpdateMediaLength();
         }
+
+        // Check for updates in the background - does not block startup.
+        if (AppSettings.CheckForUpdatesOnStartup == "Yes")
+            _ = CheckForUpdatesAsync();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        var currentVersion = System.Reflection.Assembly
+            .GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+
+        var result = await GitHubUpdateChecker.CheckAsync(
+            "SweWolf", "SplitMediaFiles", currentVersion);
+
+        if (result is { IsUpdateAvailable: true })
+        {
+            _updateReleasePageUrl = result.ReleasePageUrl;
+            menuNewVersion.Visible = true;
+        }
+    }
+
+    private void menuNewVersion_Click(object? sender, EventArgs e)
+    {
+        if (_updateReleasePageUrl != null)
+            Process.Start(new ProcessStartInfo(_updateReleasePageUrl) { UseShellExecute = true });
     }
 
     /// <summary>Shows a message in the status box, color-coded by severity (mirrors FFmpegAssistant's status box).</summary>
