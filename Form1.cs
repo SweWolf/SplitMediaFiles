@@ -18,6 +18,9 @@ public partial class Form1 : Form
 
     private sealed record Segment(TimeSpan Start, TimeSpan End, bool IsFirst, bool IsLast);
 
+    /// <summary>Severity of a status message, used to color-code <see cref="txtStatus"/>.</summary>
+    private enum StatusLevel { Info, Success, Warning, Error, InProgress }
+
     private Process? _ffmpegProcess;
     private Process? _scenedetectProcess;
     private bool _cancelRequested;
@@ -54,6 +57,11 @@ public partial class Form1 : Form
             $"Video: {string.Join(", ", VideoExtensions)}");
         toolTip.SetToolTip(txtOutputFile,
             "Typing your own extension here overrides the Output File Type selection.");
+        string startEndTooltip =
+            "Accepts a time (7, 0:07, 0:00:07) or a percentage of the media file's length (e.g. 45%).\n" +
+            "A percentage is kept as typed and re-evaluated per file, so it's safe to reuse across different media files.";
+        toolTip.SetToolTip(txtInputStart, startEndTooltip);
+        toolTip.SetToolTip(txtInputEnd, startEndTooltip);
 
         // Populate before wiring SelectedIndexChanged so the initial default doesn't fire it.
         cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions).Cast<object>().ToArray());
@@ -115,6 +123,31 @@ public partial class Form1 : Form
         {
             txtMediaFile.Text = args[1];
             UpdateMediaLength();
+        }
+    }
+
+    /// <summary>Shows a message in the status box, color-coded by severity (mirrors FFmpegAssistant's status box).</summary>
+    private void SetStatus(string message, StatusLevel level = StatusLevel.Info)
+    {
+        // Only success (green) and error (red) get a color - everything else (in-progress,
+        // warnings, plain info) is the default text color, per explicit request.
+        Color color = level switch
+        {
+            StatusLevel.Success => Color.Green,
+            StatusLevel.Error => Color.Red,
+            _ => SystemColors.WindowText,
+        };
+
+        if (InvokeRequired)
+            Invoke(() =>
+            {
+                txtStatus.ForeColor = color;
+                txtStatus.Text = message;
+            });
+        else
+        {
+            txtStatus.ForeColor = color;
+            txtStatus.Text = message;
         }
     }
 
@@ -469,6 +502,7 @@ public partial class Form1 : Form
 
         progressBar.Value = 0;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
+        SetStatus("");
 
         btnOpenFile.Enabled = false;
         btnOpenLogFile.Enabled = false;
@@ -481,6 +515,8 @@ public partial class Form1 : Form
 
     private async void btnSplit_Click(object sender, EventArgs e)
     {
+        SetStatus("");
+
         string media = txtMediaFile.Text.Trim();
         string outputName = txtOutputFile.Text.Trim();
 
@@ -552,8 +588,8 @@ public partial class Form1 : Form
 
         if (!chkUseTheCompleteFile.Checked)
         {
-            if (TryParseDuration(txtInputStart.Text, out var s)) rangeStart = s;
-            if (TryParseDuration(txtInputEnd.Text, out var en)) rangeEnd = en;
+            if (TryParseRangeValue(txtInputStart.Text, totalDuration, out var s)) rangeStart = s;
+            if (TryParseRangeValue(txtInputEnd.Text, totalDuration, out var en)) rangeEnd = en;
             if (rangeEnd > totalDuration) rangeEnd = totalDuration;
             TryParseFade(txtFadeInLength.Text, out fadeIn);
             TryParseFade(txtFadeOutLength.Text, out fadeOut);
@@ -585,6 +621,7 @@ public partial class Form1 : Form
             btnClear.Enabled = false;
             btnCancel.Enabled = true;
             _cancelRequested = false;
+            SetStatus("Detecting scenes...", StatusLevel.InProgress);
 
             // PySceneDetect doesn't give us anything easy to parse for real progress, so this is
             // a deliberately rough countdown (assumed ~30x realtime processing speed, based on the
@@ -614,12 +651,14 @@ public partial class Form1 : Form
             if (_cancelRequested)
             {
                 lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                SetStatus("Cancelled.");
                 return;
             }
             if (detected.Count == 0)
             {
-                MessageBox.Show(string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError,
-                    "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                string detectFailMessage = string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError;
+                MessageBox.Show(detectFailMessage, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                SetStatus(detectFailMessage, StatusLevel.Warning);
                 return;
             }
 
@@ -666,6 +705,7 @@ public partial class Form1 : Form
         _cancelRequested = false;
         progressBar.Value = 0;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
+        SetStatus("Splitting...", StatusLevel.InProgress);
         _currentOutputFiles = outputFiles;
 
         string logDir = Path.Combine(
@@ -693,7 +733,8 @@ public partial class Form1 : Form
             _firstOutputFile = outputFiles[0];
             btnOpenFile.Enabled = File.Exists(_firstOutputFile);
             progressBar.Value = progressBar.Maximum;
-            lblEstimatedRemaining.Text = "Estimated remaining time: Done";
+            lblEstimatedRemaining.Text = "Estimated remaining time: —";
+            SetStatus("Done", StatusLevel.Success);
             MessageBox.Show(
                 outputFiles.Count == 1
                     ? $"Split completed successfully!\n\nOutput file:\n{outputFiles[0]}"
@@ -704,10 +745,12 @@ public partial class Form1 : Form
         {
             progressBar.Value = 0;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
+            SetStatus("Cancelled.");
         }
         catch (Exception ex)
         {
             MessageBox.Show("Split failed: " + ex.Message, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus("Split failed: " + ex.Message, StatusLevel.Error);
         }
         finally
         {
@@ -823,6 +866,31 @@ public partial class Form1 : Form
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Same as <see cref="TryParseDuration"/>, but also accepts a trailing "%" (e.g. "45%",
+    /// "45.5 %") meaning that percentage of <paramref name="totalDuration"/>. Deliberately does
+    /// NOT rewrite the textbox to the resolved time - the percentage is meant to stay reusable
+    /// across different media files of different lengths, re-evaluated fresh each time.
+    /// </summary>
+    private static bool TryParseRangeValue(string? input, TimeSpan totalDuration, out TimeSpan result)
+    {
+        result = TimeSpan.Zero;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        string trimmed = input.Trim();
+        if (trimmed.EndsWith('%'))
+        {
+            string normalized = trimmed[..^1].Trim().Replace(',', '.');
+            if (!double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double percent) || percent < 0)
+                return false;
+
+            result = TimeSpan.FromSeconds(totalDuration.TotalSeconds * percent / 100.0);
+            return true;
+        }
+
+        return TryParseDuration(trimmed, out result);
     }
 
     private static bool TryParseFade(string? input, out double seconds)
@@ -1254,7 +1322,7 @@ public partial class Form1 : Form
             while (true)
             {
                 double remaining = Math.Max(estimatedTotalSeconds - (DateTime.UtcNow - start).TotalSeconds, 0);
-                lblEstimatedRemaining.Text = $"Detecting scenes... Estimated remaining time: {FormatRemainingSeconds(remaining)}";
+                lblEstimatedRemaining.Text = $"Estimated remaining time: {FormatRemainingSeconds(remaining)}";
                 await Task.Delay(1000, token);
             }
         }

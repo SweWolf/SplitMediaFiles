@@ -59,6 +59,8 @@ partial class Form1
         label3 = new Label();
         btnBrowseForOutputFile = new Button();
         btnSplit = new Button();
+        lblStatus = new Label();
+        txtStatus = new Label();
         lblEstimatedRemaining = new Label();
         progressBar = new TextProgressBar();
         btnCancel = new Button();
@@ -393,25 +395,48 @@ partial class Form1
         btnSplit.Text = "Split";
         btnSplit.UseVisualStyleBackColor = true;
         btnSplit.Click += btnSplit_Click;
-        // 
+        //
+        // lblStatus
+        //
+        lblStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        lblStatus.AutoSize = true;
+        lblStatus.Font = new Font("Segoe UI", 10F);
+        lblStatus.Location = new Point(12, 571);
+        lblStatus.Name = "lblStatus";
+        lblStatus.Size = new Size(47, 19);
+        lblStatus.TabIndex = 13;
+        lblStatus.Text = "Status";
+        //
+        // txtStatus
+        //
+        txtStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        txtStatus.BackColor = SystemColors.Window;
+        txtStatus.BorderStyle = BorderStyle.FixedSingle;
+        txtStatus.Location = new Point(65, 571);
+        txtStatus.Name = "txtStatus";
+        txtStatus.Padding = new Padding(5, 0, 0, 0);
+        txtStatus.Size = new Size(989, 23);
+        txtStatus.TabIndex = 14;
+        txtStatus.TextAlign = ContentAlignment.MiddleLeft;
+        //
         // lblEstimatedRemaining
-        // 
+        //
         lblEstimatedRemaining.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblEstimatedRemaining.AutoSize = true;
         lblEstimatedRemaining.Font = new Font("Segoe UI", 10F);
-        lblEstimatedRemaining.Location = new Point(12, 585);
+        lblEstimatedRemaining.Location = new Point(12, 601);
         lblEstimatedRemaining.Name = "lblEstimatedRemaining";
         lblEstimatedRemaining.Size = new Size(186, 19);
         lblEstimatedRemaining.TabIndex = 15;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
-        // 
+        //
         // progressBar
-        // 
+        //
         progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        progressBar.Location = new Point(12, 609);
+        progressBar.Location = new Point(12, 625);
         progressBar.Name = "progressBar";
         progressBar.Size = new Size(1042, 23);
-        progressBar.TabIndex = 18;
+        progressBar.TabIndex = 22;
         progressBar.TabStop = false;
         // 
         // btnCancel
@@ -474,7 +499,7 @@ partial class Form1
         btnOpenLogFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenLogFile.Enabled = false;
         btnOpenLogFile.Font = new Font("Segoe UI", 12F);
-        btnOpenLogFile.Location = new Point(363, 650);
+        btnOpenLogFile.Location = new Point(363, 666);
         btnOpenLogFile.Name = "btnOpenLogFile";
         btnOpenLogFile.Size = new Size(153, 36);
         btnOpenLogFile.TabIndex = 21;
@@ -485,7 +510,7 @@ partial class Form1
         // 
         btnOpenFolder.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFolder.Font = new Font("Segoe UI", 12F);
-        btnOpenFolder.Location = new Point(187, 650);
+        btnOpenFolder.Location = new Point(187, 666);
         btnOpenFolder.Name = "btnOpenFolder";
         btnOpenFolder.Size = new Size(153, 36);
         btnOpenFolder.TabIndex = 20;
@@ -497,7 +522,7 @@ partial class Form1
         btnOpenFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         btnOpenFile.Enabled = false;
         btnOpenFile.Font = new Font("Segoe UI", 12F);
-        btnOpenFile.Location = new Point(12, 650);
+        btnOpenFile.Location = new Point(12, 666);
         btnOpenFile.Name = "btnOpenFile";
         btnOpenFile.Size = new Size(153, 36);
         btnOpenFile.TabIndex = 19;
@@ -526,7 +551,7 @@ partial class Form1
         AcceptButton = btnSplit;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1066, 700);
+        ClientSize = new Size(1066, 716);
         Controls.Add(btnClear);
         Controls.Add(btnOpenLogFile);
         Controls.Add(btnOpenFolder);
@@ -534,6 +559,8 @@ partial class Form1
         Controls.Add(btnCancel);
         Controls.Add(progressBar);
         Controls.Add(lblEstimatedRemaining);
+        Controls.Add(txtStatus);
+        Controls.Add(lblStatus);
         Controls.Add(btnSplit);
         Controls.Add(groupBox2);
         Controls.Add(grpInput);
@@ -563,6 +590,8 @@ partial class Form1
     private Label label3;
     private Button btnBrowseForOutputFile;
     private Button btnSplit;
+    private Label lblStatus;
+    private Label txtStatus;
     private Label lblEstimatedRemaining;
     private TextProgressBar progressBar;
     private Button btnCancel;
