@@ -16,6 +16,33 @@ public partial class Form1 : Form
     // accepted as input only — never valid as an output extension.
     private static readonly string[] InputOnlyVideoExtensions = [".rm", ".rmvb"];
 
+    /// <summary>One selectable entry in the Output File Type combo - displays as "ext - Description"
+    /// (no leading dot), same "wrapper object + ToString()" convention as SoundLibrary's SoundOption.</summary>
+    private sealed record FileTypeOption(string Extension, string Description)
+    {
+        public override string ToString() => $"{Extension.TrimStart('.')} - {Description}";
+    }
+
+    private static readonly Dictionary<string, string> FileTypeDescriptions = new()
+    {
+        [".mp3"] = "MP3 Audio File",
+        [".wav"] = "WAV Audio File",
+        [".aac"] = "AAC Audio File",
+        [".m4a"] = "MPEG-4 Audio File",
+        [".flac"] = "FLAC Audio File",
+        [".ogg"] = "Ogg Vorbis Audio File",
+        [".opus"] = "Opus Audio File",
+        [".wma"] = "Windows Media Audio File",
+        [".mp4"] = "MPEG-4 Video File",
+        [".m4v"] = "MPEG-4 Video File",
+        [".mov"] = "QuickTime Video File",
+        [".mkv"] = "Matroska Video File",
+        [".avi"] = "AVI Video File",
+        [".webm"] = "WebM Video File",
+        [".flv"] = "Flash Video File",
+        [".wmv"] = "Windows Media Video File",
+    };
+
     private sealed record Segment(TimeSpan Start, TimeSpan End, bool IsFirst, bool IsLast);
 
     /// <summary>Severity of a status message, used to color-code <see cref="txtStatus"/>.</summary>
@@ -70,7 +97,9 @@ public partial class Form1 : Form
             "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.");
 
         // Populate before wiring SelectedIndexChanged so the initial default doesn't fire it.
-        cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions).Cast<object>().ToArray());
+        cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions)
+            .Select(ext => (object)new FileTypeOption(ext, FileTypeDescriptions.GetValueOrDefault(ext, "")))
+            .ToArray());
         cboOutputFileType.SelectedIndex = 0;
 
         try
@@ -362,7 +391,8 @@ public partial class Form1 : Form
     {
         for (int i = 0; i < cboOutputFileType.Items.Count; i++)
         {
-            if (string.Equals(cboOutputFileType.Items[i] as string, ext, StringComparison.OrdinalIgnoreCase))
+            if (cboOutputFileType.Items[i] is FileTypeOption opt &&
+                string.Equals(opt.Extension, ext, StringComparison.OrdinalIgnoreCase))
             {
                 cboOutputFileType.SelectedIndex = i;
                 return true;
@@ -400,7 +430,7 @@ public partial class Form1 : Form
         string name = txtOutputFile.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
 
-        string? newExt = cboOutputFileType.SelectedItem as string;
+        string? newExt = (cboOutputFileType.SelectedItem as FileTypeOption)?.Extension;
         if (string.IsNullOrEmpty(newExt)) return;
 
         string baseName = HasPlaceholderOnlyExtension(name) ? name : Path.GetFileNameWithoutExtension(name);
@@ -541,17 +571,23 @@ public partial class Form1 : Form
 
     private void BtnBrowseForOutputFile_Click(object? sender, EventArgs e)
     {
+        var selectedType = cboOutputFileType.SelectedItem as FileTypeOption;
+        string filter = selectedType is not null
+            ? $"{selectedType.Description} (*{selectedType.Extension})|*{selectedType.Extension}|All files (*.*)|*.*"
+            : "All files (*.*)|*.*";
+
         using var dlg = new SaveFileDialog
         {
             Title = "Save output file as",
-            Filter = "All files (*.*)|*.*",
+            Filter = filter,
+            FilterIndex = 1,
             OverwritePrompt = false
         };
 
         string name = txtOutputFile.Text.Trim();
         if (!string.IsNullOrEmpty(name))
         {
-            string ext = cboOutputFileType.SelectedItem as string ?? AudioExtensions[0];
+            string ext = selectedType?.Extension ?? AudioExtensions[0];
             dlg.FileName = Path.HasExtension(name) ? name : name + ext;
         }
 
@@ -624,7 +660,7 @@ public partial class Form1 : Form
         // which isn't a real extension and should get the combo's extension appended after it.
         string outputFileName = (Path.HasExtension(outputName) && !HasPlaceholderOnlyExtension(outputName))
             ? outputName
-            : outputName + (cboOutputFileType.SelectedItem as string ?? AudioExtensions[0]);
+            : outputName + ((cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? AudioExtensions[0]);
         string output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
 
         // Ask about creating a missing output folder up front, before any of the (potentially

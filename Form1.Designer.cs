@@ -268,7 +268,7 @@ partial class Form1
         cboOutputFileType.FormattingEnabled = true;
         cboOutputFileType.Location = new Point(14, 264);
         cboOutputFileType.Name = "cboOutputFileType";
-        cboOutputFileType.Size = new Size(133, 29);
+        cboOutputFileType.Size = new Size(300, 29);
         cboOutputFileType.TabIndex = 10;
         // 
         // label4
@@ -359,16 +359,16 @@ partial class Form1
         // txtOutputFile
         // 
         txtOutputFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtOutputFile.Location = new Point(184, 263);
+        txtOutputFile.Location = new Point(324, 263);
         txtOutputFile.Name = "txtOutputFile";
-        txtOutputFile.Size = new Size(472, 29);
+        txtOutputFile.Size = new Size(332, 29);
         txtOutputFile.TabIndex = 11;
         // 
         // label3
         // 
         label3.AutoSize = true;
         label3.Font = new Font("Segoe UI", 12F);
-        label3.Location = new Point(184, 239);
+        label3.Location = new Point(324, 239);
         label3.Name = "label3";
         label3.Size = new Size(150, 21);
         label3.TabIndex = 1;
