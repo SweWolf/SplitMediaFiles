@@ -124,10 +124,13 @@ namespace SplitMediaFiles
 
         private void btnBrowseDefaultOutputFolder_Click(object sender, EventArgs e)
         {
-            using var dlg = new FolderBrowserDialog { Description = "Select default output folder" };
+            using var dlg = new FolderBrowserDialog { Description = "Select default output folder", UseDescriptionForTitle = true };
 
-            if (Directory.Exists(txtDefaultOutputFolder.Text.Trim()))
-                dlg.SelectedPath = txtDefaultOutputFolder.Text.Trim();
+            string current = txtDefaultOutputFolder.Text.Trim();
+            if (Directory.Exists(current))
+                // A trailing separator is required for the shell folder picker to navigate
+                // straight into this folder - see the same fix in Form1's own folder browse button.
+                dlg.SelectedPath = Path.TrimEndingDirectorySeparator(current) + Path.DirectorySeparatorChar;
 
             if (dlg.ShowDialog() == DialogResult.OK)
                 txtDefaultOutputFolder.Text = dlg.SelectedPath;

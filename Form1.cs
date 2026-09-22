@@ -60,8 +60,9 @@ public partial class Form1 : Form
         toolTip.SetToolTip(txtOutputFile,
             "Typing your own extension here overrides the Output File Type selection.");
         string startEndTooltip =
-            "Accepts a time (7, 0:07, 0:00:07) or a percentage of the media file's length (e.g. 45%).\n" +
-            "A percentage is kept as typed and re-evaluated per file, so it's safe to reuse across different media files.";
+            "Optional - leave blank for the start/end of the file.\n" +
+            "Time format: h:mm:ss.f, m:ss, or plain seconds (e.g. 1:23:45, 2:07, 90, 7.5) - '.' or ',' both work for the fraction.\n" +
+            "Or a percentage of the media file's length (e.g. 45%).";
         toolTip.SetToolTip(txtInputStart, startEndTooltip);
         toolTip.SetToolTip(txtInputEnd, startEndTooltip);
 
@@ -429,10 +430,14 @@ public partial class Form1 : Form
 
     private void BtnBrowseOutputFolder_Click(object? sender, EventArgs e)
     {
-        using var dlg = new FolderBrowserDialog { Description = "Select output folder" };
+        using var dlg = new FolderBrowserDialog { Description = "Select output folder", UseDescriptionForTitle = true };
 
         string current = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
-        if (Directory.Exists(current)) dlg.SelectedPath = current;
+        if (Directory.Exists(current))
+            // A trailing separator is required for the shell folder picker to navigate straight
+            // into this folder - without one, it can instead show the parent folder with just the
+            // leaf name sitting, unresolved, in the picker's own folder-name field.
+            dlg.SelectedPath = Path.TrimEndingDirectorySeparator(current) + Path.DirectorySeparatorChar;
 
         if (dlg.ShowDialog() != DialogResult.OK) return;
         txtOutputFolder.Text = dlg.SelectedPath;
