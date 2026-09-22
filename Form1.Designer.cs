@@ -42,7 +42,7 @@ partial class Form1
         lblInputStart = new Label();
         txtInputEnd = new TextBox();
         txtInputStart = new TextBox();
-        chkUseTheCompleteFile = new CheckBox();
+        chkTrimToRange = new CheckBox();
         groupBox2 = new GroupBox();
         radSceneDetect = new RadioButton();
         cboOutputFileType = new ComboBox();
@@ -121,7 +121,7 @@ partial class Form1
         grpInput.Controls.Add(lblInputStart);
         grpInput.Controls.Add(txtInputEnd);
         grpInput.Controls.Add(txtInputStart);
-        grpInput.Controls.Add(chkUseTheCompleteFile);
+        grpInput.Controls.Add(chkTrimToRange);
         grpInput.Controls.Add(txtMediaFile);
         grpInput.Controls.Add(btnBrowseForMediaFile);
         grpInput.Controls.Add(label1);
@@ -216,17 +216,15 @@ partial class Form1
         txtInputStart.TabIndex = 3;
         txtInputStart.Visible = false;
         // 
-        // chkUseTheCompleteFile
+        // chkTrimToRange
         // 
-        chkUseTheCompleteFile.AutoSize = true;
-        chkUseTheCompleteFile.Checked = true;
-        chkUseTheCompleteFile.CheckState = CheckState.Checked;
-        chkUseTheCompleteFile.Location = new Point(20, 97);
-        chkUseTheCompleteFile.Name = "chkUseTheCompleteFile";
-        chkUseTheCompleteFile.Size = new Size(180, 25);
-        chkUseTheCompleteFile.TabIndex = 2;
-        chkUseTheCompleteFile.Text = "Use the Complete File";
-        chkUseTheCompleteFile.UseVisualStyleBackColor = true;
+        chkTrimToRange.AutoSize = true;
+        chkTrimToRange.Location = new Point(20, 97);
+        chkTrimToRange.Name = "chkTrimToRange";
+        chkTrimToRange.Size = new Size(138, 25);
+        chkTrimToRange.TabIndex = 2;
+        chkTrimToRange.Text = "Trim to a Range";
+        chkTrimToRange.UseVisualStyleBackColor = true;
         // 
         // groupBox2
         // 
@@ -388,7 +386,7 @@ partial class Form1
         // btnSplit
         // 
         btnSplit.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        btnSplit.Font = new Font("Segoe UI", 12F);
+        btnSplit.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
         btnSplit.Location = new Point(14, 524);
         btnSplit.Name = "btnSplit";
         btnSplit.Size = new Size(127, 37);
@@ -396,9 +394,9 @@ partial class Form1
         btnSplit.Text = "Split";
         btnSplit.UseVisualStyleBackColor = true;
         btnSplit.Click += btnSplit_Click;
-        //
+        // 
         // lblStatus
-        //
+        // 
         lblStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblStatus.AutoSize = true;
         lblStatus.Font = new Font("Segoe UI", 10F);
@@ -407,9 +405,9 @@ partial class Form1
         lblStatus.Size = new Size(47, 19);
         lblStatus.TabIndex = 13;
         lblStatus.Text = "Status";
-        //
+        // 
         // txtStatus
-        //
+        // 
         txtStatus.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         txtStatus.BackColor = SystemColors.Window;
         txtStatus.BorderStyle = BorderStyle.FixedSingle;
@@ -419,9 +417,9 @@ partial class Form1
         txtStatus.Size = new Size(989, 23);
         txtStatus.TabIndex = 14;
         txtStatus.TextAlign = ContentAlignment.MiddleLeft;
-        //
+        // 
         // lblEstimatedRemaining
-        //
+        // 
         lblEstimatedRemaining.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         lblEstimatedRemaining.AutoSize = true;
         lblEstimatedRemaining.Font = new Font("Segoe UI", 10F);
@@ -430,9 +428,9 @@ partial class Form1
         lblEstimatedRemaining.Size = new Size(186, 19);
         lblEstimatedRemaining.TabIndex = 15;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
-        //
+        // 
         // progressBar
-        //
+        // 
         progressBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         progressBar.Location = new Point(12, 625);
         progressBar.Name = "progressBar";
@@ -494,9 +492,9 @@ partial class Form1
         aboutToolStripMenuItem.Size = new Size(116, 22);
         aboutToolStripMenuItem.Text = "About...";
         aboutToolStripMenuItem.Click += aboutToolStripMenuItem_Click;
-        //
+        // 
         // menuNewVersion
-        //
+        // 
         menuNewVersion.Alignment = ToolStripItemAlignment.Right;
         menuNewVersion.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         menuNewVersion.ForeColor = Color.Green;
@@ -505,7 +503,7 @@ partial class Form1
         menuNewVersion.Text = "New Version Available";
         menuNewVersion.Visible = false;
         menuNewVersion.Click += menuNewVersion_Click;
-        //
+        // 
         // btnOpenLogFile
         // 
         btnOpenLogFile.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -617,7 +615,7 @@ partial class Form1
     private Button btnOpenLogFile;
     private Button btnOpenFolder;
     private Button btnOpenFile;
-    private CheckBox chkUseTheCompleteFile;
+    private CheckBox chkTrimToRange;
     private Label lblInputEnd;
     private Label lblInputStart;
     private TextBox txtInputEnd;

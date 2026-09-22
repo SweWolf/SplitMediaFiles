@@ -7,6 +7,7 @@ namespace SplitMediaFiles
         public SettingsForm()
         {
             InitializeComponent();
+            Form1.WireSelectAllOnFocus(this);
         }
 
         private void SettingsForm_Load(object sender, EventArgs e)

@@ -65,6 +65,9 @@ public partial class Form1 : Form
             "Or a percentage of the media file's length (e.g. 45%).";
         toolTip.SetToolTip(txtInputStart, startEndTooltip);
         toolTip.SetToolTip(txtInputEnd, startEndTooltip);
+        toolTip.SetToolTip(chkTrimToRange,
+            "Unchecked: use the complete file.\n" +
+            "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.");
 
         // Populate before wiring SelectedIndexChanged so the initial default doesn't fire it.
         cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions).Cast<object>().ToArray());
@@ -92,7 +95,7 @@ public partial class Form1 : Form
         txtMediaFile.Leave += (_, _) => UpdateMediaLength();
         txtOutputFile.TextChanged += TxtOutputFile_TextChanged;
 
-        chkUseTheCompleteFile.CheckedChanged += ChkUseTheCompleteFile_CheckedChanged;
+        chkTrimToRange.CheckedChanged += ChkTrimToRange_CheckedChanged;
         chkSplitIntoSegments.CheckedChanged += ChkSplitIntoSegments_CheckedChanged;
         optSegmentLength.CheckedChanged += (_, _) =>
         {
@@ -119,6 +122,8 @@ public partial class Form1 : Form
         // Initial visibility matches the checkbox/radio defaults set in the designer.
         ChkSplitIntoSegments_CheckedChanged(this, EventArgs.Empty);
         UpdateSceneDetectAvailability("");
+
+        WireSelectAllOnFocus(this);
 
         // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry).
         string[] args = Environment.GetCommandLineArgs();
@@ -215,9 +220,9 @@ public partial class Form1 : Form
         UpdateMediaLength();
     }
 
-    private void ChkUseTheCompleteFile_CheckedChanged(object? sender, EventArgs e)
+    private void ChkTrimToRange_CheckedChanged(object? sender, EventArgs e)
     {
-        bool show = !chkUseTheCompleteFile.Checked;
+        bool show = chkTrimToRange.Checked;
         lblInputStart.Visible = show;
         txtInputStart.Visible = show;
         lblInputEnd.Visible = show;
@@ -362,6 +367,10 @@ public partial class Form1 : Form
         return false;
     }
 
+    /// <summary>True if both paths resolve to the same file (case-insensitive, full-path normalized).</summary>
+    private static bool IsSamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// True if <paramref name="name"/>'s trailing dot-segment (per Path.GetExtension) is just the
     /// ?/# segment-number placeholder run (e.g. "The.Faculty.??") rather than a real extension -
@@ -426,6 +435,25 @@ public partial class Form1 : Form
             dlg.FileName = text;
         else if (Directory.Exists(text))
             dlg.InitialDirectory = text;
+    }
+
+    /// <summary>
+    /// Recursively wires every TextBox (including ones nested inside GroupBoxes etc.) under
+    /// <paramref name="root"/> so its existing content is selected as soon as it gets focus -
+    /// standard convention (matches most browsers/Office), applied app-wide so any new textbox
+    /// added later picks it up automatically without needing its own wiring. Deferred via
+    /// BeginInvoke because a mouse click's own caret positioning happens after focus is gained,
+    /// and would otherwise immediately collapse the selection SelectAll just made.
+    /// </summary>
+    internal static void WireSelectAllOnFocus(Control root)
+    {
+        foreach (Control c in root.Controls)
+        {
+            if (c is TextBoxBase tb)
+                tb.Enter += (_, _) => tb.BeginInvoke((MethodInvoker)(() => tb.SelectAll()));
+            if (c.HasChildren)
+                WireSelectAllOnFocus(c);
+        }
     }
 
     private void BtnBrowseOutputFolder_Click(object? sender, EventArgs e)
@@ -540,7 +568,7 @@ public partial class Form1 : Form
         txtMediaFile.Text = "";
         lblLength.Text = "";
 
-        chkUseTheCompleteFile.Checked = true;
+        chkTrimToRange.Checked = false;
         txtInputStart.Text = "";
         txtInputEnd.Text = "";
         txtFadeInLength.Text = "0";
@@ -578,11 +606,13 @@ public partial class Form1 : Form
         if (string.IsNullOrEmpty(media) || !File.Exists(media))
         {
             MessageBox.Show("Please select a valid media file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtMediaFile.Focus();
             return;
         }
         if (string.IsNullOrEmpty(outputName))
         {
             MessageBox.Show("Please specify an output file name.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtOutputFile.Focus();
             return;
         }
 
@@ -608,17 +638,20 @@ public partial class Form1 : Form
         if (!inputIsAudio && !inputIsVideo)
         {
             MessageBox.Show($"Unsupported input file type: {inputExt}", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtMediaFile.Focus();
             return;
         }
         if (!outputIsAudio && !outputIsVideo)
         {
             MessageBox.Show($"Unsupported output file type: {outputExt}", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtOutputFile.Focus();
             return;
         }
         if (inputIsAudio && outputIsVideo)
         {
             MessageBox.Show("Cannot create a video file from an audio file. Choose an audio output format instead.",
                 "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            cboOutputFileType.Focus();
             return;
         }
 
@@ -634,6 +667,7 @@ public partial class Form1 : Form
         if (totalDuration <= TimeSpan.Zero)
         {
             MessageBox.Show("Could not determine the duration of the input file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            txtMediaFile.Focus();
             return;
         }
 
@@ -641,7 +675,7 @@ public partial class Form1 : Form
         TimeSpan rangeEnd = totalDuration;
         double fadeIn = 0, fadeOut = 0;
 
-        if (!chkUseTheCompleteFile.Checked)
+        if (chkTrimToRange.Checked)
         {
             if (TryParseRangeValue(txtInputStart.Text, totalDuration, out var s)) rangeStart = s;
             if (TryParseRangeValue(txtInputEnd.Text, totalDuration, out var en)) rangeEnd = en;
@@ -654,6 +688,7 @@ public partial class Form1 : Form
         if (rangeEnd <= rangeStart)
         {
             MessageBox.Show("The end time must be after the start time.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtInputEnd.Focus();
             return;
         }
 
@@ -722,9 +757,10 @@ public partial class Form1 : Form
                 .Select((s, i) => new Segment(s.Start, s.End, i == 0, i == detected.Count - 1))
                 .ToList();
         }
-        else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError))
+        else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError, out Control? invalidSegmentField))
         {
             MessageBox.Show(segError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            invalidSegmentField?.Focus();
             return;
         }
 
@@ -737,6 +773,16 @@ public partial class Form1 : Form
         var outputFiles = Enumerable.Range(1, segments.Count)
             .Select(i => BuildSegmentFileName(output, i, segments.Count))
             .ToList();
+
+        // Checked against the final, fully-built names (not just the base "output" path) so this
+        // only fires on a real collision - e.g. Split into segments would normally produce
+        // differently-suffixed files even if the typed name matches the input's.
+        if (outputFiles.Any(f => IsSamePath(f, media)))
+        {
+            MessageBox.Show("The output file cannot be the same as the input file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtOutputFile.Focus();
+            return;
+        }
 
         var existing = outputFiles.Where(File.Exists).ToList();
         if (existing.Count > 0)
@@ -818,15 +864,17 @@ public partial class Form1 : Form
     /// single segment covering the whole trimmed range. Segment math always operates on the
     /// already-trimmed range (Start at/End at), never the full original file.
     /// </summary>
-    private bool TryBuildSegments(TimeSpan rangeStart, TimeSpan rangeEnd, out List<Segment> segments, out string error)
+    private bool TryBuildSegments(TimeSpan rangeStart, TimeSpan rangeEnd, out List<Segment> segments, out string error, out Control? invalidField)
     {
         segments = [];
         error = "";
+        invalidField = null;
 
         TimeSpan rangeDuration = rangeEnd - rangeStart;
         if (rangeDuration <= TimeSpan.Zero)
         {
             error = "The selected range is empty.";
+            invalidField = txtInputEnd;
             return false;
         }
 
@@ -841,6 +889,7 @@ public partial class Form1 : Form
             if (!TryParseDuration(txtSegmentLenght.Text, out TimeSpan length) || length <= TimeSpan.Zero)
             {
                 error = "Enter a valid segment length (e.g. 7, 0:07, or 0:00:07).";
+                invalidField = txtSegmentLenght;
                 return false;
             }
 
@@ -858,6 +907,7 @@ public partial class Form1 : Form
             if (!int.TryParse(txtNoOfSegments.Text.Trim(), out int count) || count < 2)
             {
                 error = "Enter a number of segments greater than 1.";
+                invalidField = txtNoOfSegments;
                 return false;
             }
 
@@ -867,6 +917,7 @@ public partial class Form1 : Form
             if (totalSecs < count)
             {
                 error = "The selected range is too short to split into that many segments.";
+                invalidField = txtNoOfSegments;
                 return false;
             }
 
