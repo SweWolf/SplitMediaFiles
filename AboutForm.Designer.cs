@@ -34,11 +34,14 @@ partial class AboutForm
         label3 = new Label();
         lnkPySceneDetect = new LinkLabel();
         label4 = new Label();
+        grpSound = new GroupBox();
+        lnkSoundCredit = new LinkLabel();
         pnlHeader.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)picIcon).BeginInit();
         pnlContent.SuspendLayout();
         grpFfmpeg.SuspendLayout();
         grpSceneDetect.SuspendLayout();
+        grpSound.SuspendLayout();
         SuspendLayout();
         // 
         // pnlHeader
@@ -87,6 +90,7 @@ partial class AboutForm
         // pnlContent
         // 
         pnlContent.BackColor = Color.White;
+        pnlContent.Controls.Add(grpSound);
         pnlContent.Controls.Add(grpSceneDetect);
         pnlContent.Controls.Add(grpFfmpeg);
         pnlContent.Controls.Add(lblDescription);
@@ -98,7 +102,7 @@ partial class AboutForm
         pnlContent.Dock = DockStyle.Fill;
         pnlContent.Location = new Point(0, 88);
         pnlContent.Name = "pnlContent";
-        pnlContent.Size = new Size(440, 446);
+        pnlContent.Size = new Size(440, 500);
         pnlContent.TabIndex = 1;
         // 
         // grpFfmpeg
@@ -213,10 +217,10 @@ partial class AboutForm
         btnClose.FlatStyle = FlatStyle.Flat;
         btnClose.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
         btnClose.ForeColor = Color.White;
-        btnClose.Location = new Point(340, 404);
+        btnClose.Location = new Point(340, 451);
         btnClose.Name = "btnClose";
         btnClose.Size = new Size(80, 28);
-        btnClose.TabIndex = 5;
+        btnClose.TabIndex = 10;
         btnClose.Text = "Close";
         btnClose.UseVisualStyleBackColor = false;
         btnClose.Click += btnClose_Click;
@@ -271,12 +275,33 @@ partial class AboutForm
         label4.Size = new Size(66, 15);
         label4.TabIndex = 0;
         label4.Text = "Web Page: ";
-        // 
+        //
+        // grpSound
+        //
+        grpSound.Controls.Add(lnkSoundCredit);
+        grpSound.Location = new Point(15, 385);
+        grpSound.Name = "grpSound";
+        grpSound.Size = new Size(405, 50);
+        grpSound.TabIndex = 9;
+        grpSound.TabStop = false;
+        grpSound.Text = "Sound";
+        //
+        // lnkSoundCredit
+        //
+        lnkSoundCredit.AutoSize = true;
+        lnkSoundCredit.Location = new Point(6, 20);
+        lnkSoundCredit.Name = "lnkSoundCredit";
+        lnkSoundCredit.Size = new Size(244, 15);
+        lnkSoundCredit.TabIndex = 0;
+        lnkSoundCredit.TabStop = true;
+        lnkSoundCredit.Text = "Notification sounds downloaded from pixabay.com";
+        lnkSoundCredit.LinkClicked += lnkSoundCredit_LinkClicked;
+        //
         // AboutForm
         // 
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(440, 534);
+        ClientSize = new Size(440, 588);
         Controls.Add(pnlContent);
         Controls.Add(pnlHeader);
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -294,6 +319,8 @@ partial class AboutForm
         grpFfmpeg.PerformLayout();
         grpSceneDetect.ResumeLayout(false);
         grpSceneDetect.PerformLayout();
+        grpSound.ResumeLayout(false);
+        grpSound.PerformLayout();
         ResumeLayout(false);
     }
 
@@ -318,4 +345,6 @@ partial class AboutForm
     private Label label3;
     private LinkLabel lnkPySceneDetect;
     private Label label4;
+    private GroupBox grpSound;
+    private LinkLabel lnkSoundCredit;
 }

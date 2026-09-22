@@ -24,11 +24,21 @@ namespace SplitMediaFiles
             btnBrowsePySceneDetectPath = new Button();
             txtPySceneDetectPath = new TextBox();
             lblPySceneDetectPath = new Label();
+            grpActionWhenFinished = new GroupBox();
+            btnBrowseCustomSoundFile = new Button();
+            txtCustomSoundFile = new TextBox();
+            lblCustomSoundFile = new Label();
+            btnPlayFinishedSplitSound = new Button();
+            cboFinishedSplitSound = new ComboBox();
+            lblFinishedSplitSound = new Label();
+            lblAction = new Label();
+            cboActionWhenSplitFinished = new ComboBox();
             btnOK = new Button();
             btnCancel = new Button();
             grpUpdate.SuspendLayout();
             grpOutputFolder.SuspendLayout();
             grpPySceneDetect.SuspendLayout();
+            grpActionWhenFinished.SuspendLayout();
             SuspendLayout();
             // 
             // grpUpdate
@@ -136,38 +146,135 @@ namespace SplitMediaFiles
             lblPySceneDetectPath.Size = new Size(312, 15);
             lblPySceneDetectPath.TabIndex = 0;
             lblPySceneDetectPath.Text = "Folder or scenedetect.exe path (if set, only this is checked)";
-            // 
+            //
+            // grpActionWhenFinished
+            //
+            grpActionWhenFinished.Controls.Add(btnBrowseCustomSoundFile);
+            grpActionWhenFinished.Controls.Add(txtCustomSoundFile);
+            grpActionWhenFinished.Controls.Add(lblCustomSoundFile);
+            grpActionWhenFinished.Controls.Add(btnPlayFinishedSplitSound);
+            grpActionWhenFinished.Controls.Add(cboFinishedSplitSound);
+            grpActionWhenFinished.Controls.Add(lblFinishedSplitSound);
+            grpActionWhenFinished.Controls.Add(lblAction);
+            grpActionWhenFinished.Controls.Add(cboActionWhenSplitFinished);
+            grpActionWhenFinished.Location = new Point(12, 306);
+            grpActionWhenFinished.Name = "grpActionWhenFinished";
+            grpActionWhenFinished.Size = new Size(360, 224);
+            grpActionWhenFinished.TabIndex = 5;
+            grpActionWhenFinished.TabStop = false;
+            grpActionWhenFinished.Text = "Action When Split Finished";
+            //
+            // lblAction
+            //
+            lblAction.AutoSize = true;
+            lblAction.Location = new Point(10, 28);
+            lblAction.Name = "lblAction";
+            lblAction.Size = new Size(42, 15);
+            lblAction.TabIndex = 0;
+            lblAction.Text = "Action";
+            //
+            // cboActionWhenSplitFinished
+            //
+            cboActionWhenSplitFinished.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboActionWhenSplitFinished.FormattingEnabled = true;
+            cboActionWhenSplitFinished.Items.AddRange(new object[] { "Play a Sound", "Message Box", "None" });
+            cboActionWhenSplitFinished.Location = new Point(10, 46);
+            cboActionWhenSplitFinished.Name = "cboActionWhenSplitFinished";
+            cboActionWhenSplitFinished.Size = new Size(340, 23);
+            cboActionWhenSplitFinished.TabIndex = 1;
+            //
+            // lblFinishedSplitSound
+            //
+            lblFinishedSplitSound.AutoSize = true;
+            lblFinishedSplitSound.Location = new Point(10, 90);
+            lblFinishedSplitSound.Name = "lblFinishedSplitSound";
+            lblFinishedSplitSound.Size = new Size(41, 15);
+            lblFinishedSplitSound.TabIndex = 2;
+            lblFinishedSplitSound.Text = "Sound";
+            lblFinishedSplitSound.Visible = false;
+            //
+            // cboFinishedSplitSound
+            //
+            cboFinishedSplitSound.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboFinishedSplitSound.FormattingEnabled = true;
+            cboFinishedSplitSound.Location = new Point(10, 108);
+            cboFinishedSplitSound.Name = "cboFinishedSplitSound";
+            cboFinishedSplitSound.Size = new Size(300, 23);
+            cboFinishedSplitSound.TabIndex = 3;
+            cboFinishedSplitSound.Visible = false;
+            //
+            // btnPlayFinishedSplitSound
+            //
+            btnPlayFinishedSplitSound.Location = new Point(316, 108);
+            btnPlayFinishedSplitSound.Name = "btnPlayFinishedSplitSound";
+            btnPlayFinishedSplitSound.Size = new Size(34, 23);
+            btnPlayFinishedSplitSound.TabIndex = 4;
+            btnPlayFinishedSplitSound.Text = "▶";
+            btnPlayFinishedSplitSound.UseVisualStyleBackColor = true;
+            btnPlayFinishedSplitSound.Visible = false;
+            btnPlayFinishedSplitSound.Click += BtnPlayFinishedSplitSound_Click;
+            //
+            // lblCustomSoundFile
+            //
+            lblCustomSoundFile.AutoSize = true;
+            lblCustomSoundFile.Location = new Point(10, 150);
+            lblCustomSoundFile.Name = "lblCustomSoundFile";
+            lblCustomSoundFile.Size = new Size(107, 15);
+            lblCustomSoundFile.TabIndex = 5;
+            lblCustomSoundFile.Text = "Custom Sound File";
+            lblCustomSoundFile.Visible = false;
+            //
+            // txtCustomSoundFile
+            //
+            txtCustomSoundFile.Location = new Point(10, 168);
+            txtCustomSoundFile.Name = "txtCustomSoundFile";
+            txtCustomSoundFile.Size = new Size(300, 23);
+            txtCustomSoundFile.TabIndex = 6;
+            txtCustomSoundFile.Visible = false;
+            //
+            // btnBrowseCustomSoundFile
+            //
+            btnBrowseCustomSoundFile.Location = new Point(316, 168);
+            btnBrowseCustomSoundFile.Name = "btnBrowseCustomSoundFile";
+            btnBrowseCustomSoundFile.Size = new Size(34, 23);
+            btnBrowseCustomSoundFile.TabIndex = 7;
+            btnBrowseCustomSoundFile.Text = "...";
+            btnBrowseCustomSoundFile.UseVisualStyleBackColor = true;
+            btnBrowseCustomSoundFile.Visible = false;
+            btnBrowseCustomSoundFile.Click += BtnBrowseCustomSoundFile_Click;
+            //
             // btnOK
-            // 
+            //
             btnOK.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnOK.Location = new Point(216, 312);
+            btnOK.Location = new Point(216, 542);
             btnOK.Name = "btnOK";
             btnOK.Size = new Size(75, 27);
-            btnOK.TabIndex = 5;
+            btnOK.TabIndex = 6;
             btnOK.Text = "OK";
             btnOK.UseVisualStyleBackColor = true;
             btnOK.Click += btnOK_Click;
-            // 
+            //
             // btnCancel
-            // 
+            //
             btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(297, 312);
+            btnCancel.Location = new Point(297, 542);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(75, 27);
-            btnCancel.TabIndex = 6;
+            btnCancel.TabIndex = 7;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = true;
             btnCancel.Click += btnCancel_Click;
-            // 
+            //
             // SettingsForm
-            // 
+            //
             AcceptButton = btnOK;
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new Size(384, 351);
+            ClientSize = new Size(384, 581);
             ControlBox = false;
+            Controls.Add(grpActionWhenFinished);
             Controls.Add(grpPySceneDetect);
             Controls.Add(grpOutputFolder);
             Controls.Add(grpUpdate);
@@ -186,6 +293,8 @@ namespace SplitMediaFiles
             grpOutputFolder.PerformLayout();
             grpPySceneDetect.ResumeLayout(false);
             grpPySceneDetect.PerformLayout();
+            grpActionWhenFinished.ResumeLayout(false);
+            grpActionWhenFinished.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -200,6 +309,15 @@ namespace SplitMediaFiles
         private Button btnBrowsePySceneDetectPath;
         private TextBox txtPySceneDetectPath;
         private Label lblPySceneDetectPath;
+        private GroupBox grpActionWhenFinished;
+        private Label lblAction;
+        private ComboBox cboActionWhenSplitFinished;
+        private Label lblFinishedSplitSound;
+        private ComboBox cboFinishedSplitSound;
+        private Button btnPlayFinishedSplitSound;
+        private Label lblCustomSoundFile;
+        private TextBox txtCustomSoundFile;
+        private Button btnBrowseCustomSoundFile;
         private Button btnOK;
         private Button btnCancel;
     }

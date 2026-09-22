@@ -129,5 +129,90 @@ namespace SplitMediaFiles
                 catch { /* never crash the host app */ }
             }
         }
+
+        // -------------------------------------------------------------------------
+        // Action to take when a split finishes: "Play a Sound" (default, matching FFmpegAssistant -
+        // this app hasn't been publicly released yet, so there's no existing behavior to preserve)
+        // | "Message Box" | "None"
+        // -------------------------------------------------------------------------
+
+        private static readonly string ActionWhenSplitFinishedFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "action-when-split-finished.txt");
+
+        private static string? _cachedActionWhenSplitFinished;
+
+        public static string ActionWhenSplitFinished
+        {
+            get
+            {
+                if (_cachedActionWhenSplitFinished != null) return _cachedActionWhenSplitFinished;
+                try
+                {
+                    if (File.Exists(ActionWhenSplitFinishedFile))
+                    {
+                        string v = File.ReadAllText(ActionWhenSplitFinishedFile, System.Text.Encoding.UTF8).Trim();
+                        if (v == "Play a Sound" || v == "Message Box" || v == "None")
+                        {
+                            _cachedActionWhenSplitFinished = v;
+                            return v;
+                        }
+                    }
+                }
+                catch { }
+                _cachedActionWhenSplitFinished = "Play a Sound";
+                return _cachedActionWhenSplitFinished;
+            }
+            set
+            {
+                _cachedActionWhenSplitFinished = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(ActionWhenSplitFinishedFile)!);
+                    File.WriteAllText(ActionWhenSplitFinishedFile, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // Sound file (Resources\*.wav, or a full path to a custom file) used when
+        // ActionWhenSplitFinished == "Play a Sound"
+        // -------------------------------------------------------------------------
+
+        private static readonly string FinishedSplitSoundFileSetting = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "finished-split-sound.txt");
+
+        private static string? _cachedFinishedSplitSound;
+
+        public static string FinishedSplitSoundFile
+        {
+            get
+            {
+                if (_cachedFinishedSplitSound != null) return _cachedFinishedSplitSound;
+                try
+                {
+                    if (File.Exists(FinishedSplitSoundFileSetting))
+                    {
+                        _cachedFinishedSplitSound = File.ReadAllText(FinishedSplitSoundFileSetting, System.Text.Encoding.UTF8).Trim();
+                        return _cachedFinishedSplitSound;
+                    }
+                }
+                catch { }
+                _cachedFinishedSplitSound = "";
+                return _cachedFinishedSplitSound;
+            }
+            set
+            {
+                _cachedFinishedSplitSound = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(FinishedSplitSoundFileSetting)!);
+                    File.WriteAllText(FinishedSplitSoundFileSetting, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
     }
 }

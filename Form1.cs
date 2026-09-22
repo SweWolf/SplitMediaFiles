@@ -151,6 +151,29 @@ public partial class Form1 : Form
         }
     }
 
+    /// <summary>
+    /// Reacts to a finished split per the "Action When Split Finished" setting: play a sound
+    /// (default), show the completion message box, or do nothing (the status box already shows "Done").
+    /// </summary>
+    private void NotifySplitFinished(List<string> outputFiles)
+    {
+        switch (AppSettings.ActionWhenSplitFinished)
+        {
+            case "Play a Sound":
+                SoundLibrary.Play(AppSettings.FinishedSplitSoundFile);
+                break;
+            case "None":
+                break;
+            default: // "Message Box"
+                MessageBox.Show(
+                    outputFiles.Count == 1
+                        ? $"Split completed successfully!\n\nOutput file:\n{outputFiles[0]}"
+                        : $"Split completed successfully!\n\n{outputFiles.Count} output files created.",
+                    "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                break;
+        }
+    }
+
     private static void OnMediaFileDragEnter(object? sender, DragEventArgs e)
     {
         if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true)
@@ -735,11 +758,7 @@ public partial class Form1 : Form
             progressBar.Value = progressBar.Maximum;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
             SetStatus("Done", StatusLevel.Success);
-            MessageBox.Show(
-                outputFiles.Count == 1
-                    ? $"Split completed successfully!\n\nOutput file:\n{outputFiles[0]}"
-                    : $"Split completed successfully!\n\n{outputFiles.Count} output files created.",
-                "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            NotifySplitFinished(outputFiles);
         }
         catch (OperationCanceledException)
         {
