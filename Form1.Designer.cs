@@ -297,7 +297,7 @@ partial class Form1
         label2.Name = "label2";
         label2.Size = new Size(555, 21);
         label2.TabIndex = 10;
-        label2.Text = "Output Folder (optional, Blank = default folder from Settings, or same as input)";
+        label2.Text = "Output Folder (optional, Blank = same folder as the input file)";
         // 
         // txtOutputFolder
         // 

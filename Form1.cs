@@ -123,6 +123,10 @@ public partial class Form1 : Form
         ChkSplitIntoSegments_CheckedChanged(this, EventArgs.Empty);
         UpdateSceneDetectAvailability("");
 
+        // Pre-fill (not a hidden runtime fallback) with the configured default output folder,
+        // if any - the user can still blank it out to genuinely mean "same folder as input".
+        txtOutputFolder.Text = AppSettings.DefaultOutputFolder;
+
         WireSelectAllOnFocus(this);
 
         // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry).
@@ -404,16 +408,15 @@ public partial class Form1 : Form
     }
 
     /// <summary>
-    /// The Output Folder textbox, falling back to the configured default output folder
-    /// (Setup → Settings...), and finally to the Media File's own folder if neither is set.
+    /// The Output Folder textbox, falling back to the Media File's own folder when blank. Blank
+    /// always means "same as input" - the configured default output folder (Setup → Settings...)
+    /// is only ever used to pre-fill this textbox (on startup and on Clear), not as a hidden
+    /// runtime fallback, so what's shown in the box is always the whole story.
     /// </summary>
     private string GetEffectiveOutputFolder(string media)
     {
         string folder = txtOutputFolder.Text.Trim();
         if (!string.IsNullOrEmpty(folder)) return folder;
-
-        string defaultFolder = AppSettings.DefaultOutputFolder;
-        if (!string.IsNullOrEmpty(defaultFolder)) return defaultFolder;
 
         return Path.GetDirectoryName(media) ?? "";
     }
@@ -579,7 +582,7 @@ public partial class Form1 : Form
         txtSegmentLenght.Text = "";
         txtNoOfSegments.Text = "";
 
-        txtOutputFolder.Text = "";
+        txtOutputFolder.Text = AppSettings.DefaultOutputFolder;
         txtOutputFile.Text = "";
         cboOutputFileType.SelectedIndex = 0;
 
