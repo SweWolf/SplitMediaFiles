@@ -11,12 +11,14 @@ namespace SplitMediaFiles
         {
             cboNewVersionCheck.SelectedItem = AppSettings.CheckForUpdatesOnStartup;
             txtDefaultOutputFolder.Text = AppSettings.DefaultOutputFolder;
+            txtPySceneDetectPath.Text = AppSettings.PySceneDetectPath;
         }
 
         private void btnOK_Click(object sender, EventArgs e)
         {
             AppSettings.CheckForUpdatesOnStartup = cboNewVersionCheck.SelectedItem?.ToString() ?? "Yes";
             AppSettings.DefaultOutputFolder = txtDefaultOutputFolder.Text.Trim();
+            AppSettings.PySceneDetectPath = txtPySceneDetectPath.Text.Trim();
 
             DialogResult = DialogResult.OK;
             Close();
@@ -31,6 +33,19 @@ namespace SplitMediaFiles
 
             if (dlg.ShowDialog() == DialogResult.OK)
                 txtDefaultOutputFolder.Text = dlg.SelectedPath;
+        }
+
+        private void btnBrowsePySceneDetectPath_Click(object sender, EventArgs e)
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Title = "Select scenedetect.exe",
+                Filter = "scenedetect.exe|scenedetect.exe|Executable files (*.exe)|*.exe|All files (*.*)|*.*"
+            };
+            Form1.SeedDialogLocation(dlg, txtPySceneDetectPath.Text);
+
+            if (dlg.ShowDialog() == DialogResult.OK)
+                txtPySceneDetectPath.Text = dlg.FileName;
         }
 
         private void btnCancel_Click(object sender, EventArgs e)

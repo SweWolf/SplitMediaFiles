@@ -89,5 +89,45 @@ namespace SplitMediaFiles
                 catch { /* never crash the host app */ }
             }
         }
+
+        // -------------------------------------------------------------------------
+        // PySceneDetect executable path override: "" (default, meaning "auto-detect" -
+        // app folder, then PATH, then a common install location)
+        // -------------------------------------------------------------------------
+
+        private static readonly string PySceneDetectPathFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "pyscenedetect-path.txt");
+
+        private static string? _cachedPySceneDetectPath;
+
+        public static string PySceneDetectPath
+        {
+            get
+            {
+                if (_cachedPySceneDetectPath != null) return _cachedPySceneDetectPath;
+                try
+                {
+                    if (File.Exists(PySceneDetectPathFile))
+                    {
+                        _cachedPySceneDetectPath = File.ReadAllText(PySceneDetectPathFile, System.Text.Encoding.UTF8).Trim();
+                        return _cachedPySceneDetectPath;
+                    }
+                }
+                catch { }
+                _cachedPySceneDetectPath = "";
+                return _cachedPySceneDetectPath;
+            }
+            set
+            {
+                _cachedPySceneDetectPath = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(PySceneDetectPathFile)!);
+                    File.WriteAllText(PySceneDetectPathFile, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
     }
 }

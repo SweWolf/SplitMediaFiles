@@ -12,6 +12,12 @@ public partial class AboutForm : Form
         lblFfmpegVer.Text = GetFfmpegVersion();
         lnkFfmpeg.LinkClicked += lnkFfmpeg_LinkClicked;
 
+        string? scenedetectExe = Form1.FindPySceneDetect();
+        grpSceneDetect.Visible = scenedetectExe != null;
+        if (scenedetectExe != null)
+            lblPySceneDetect.Text = GetPySceneDetectVersion(scenedetectExe);
+        lnkPySceneDetect.LinkClicked += lnkPySceneDetect_LinkClicked;
+
         try
         {
             string iconPath = Path.Combine(
@@ -48,6 +54,28 @@ public partial class AboutForm : Form
         catch { return "Not found"; }
     }
 
+    /// <summary>First line looks like "[PySceneDetect] PySceneDetect 0.7.1".</summary>
+    private static string GetPySceneDetectVersion(string scenedetectExe)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(scenedetectExe, "version")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError  = true,
+                UseShellExecute        = false,
+                CreateNoWindow         = true
+            };
+            using var process = System.Diagnostics.Process.Start(psi);
+            if (process == null) return "Not found";
+            string firstLine = process.StandardOutput.ReadLine() ?? "";
+            process.WaitForExit();
+            var match = System.Text.RegularExpressions.Regex.Match(firstLine, @"PySceneDetect (\S+)");
+            return match.Success ? match.Groups[1].Value : "Unknown";
+        }
+        catch { return "Not found"; }
+    }
+
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
     private void lnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
@@ -64,6 +92,15 @@ public partial class AboutForm : Form
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
             FileName        = "https://ffmpeg.org",
+            UseShellExecute = true,
+        });
+    }
+
+    private void lnkPySceneDetect_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName        = "https://www.scenedetect.com",
             UseShellExecute = true,
         });
     }

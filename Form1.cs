@@ -19,6 +19,7 @@ public partial class Form1 : Form
     private sealed record Segment(TimeSpan Start, TimeSpan End, bool IsFirst, bool IsLast);
 
     private Process? _ffmpegProcess;
+    private Process? _scenedetectProcess;
     private bool _cancelRequested;
     private string? _lastLogFile;
     private string? _firstOutputFile;
@@ -28,6 +29,10 @@ public partial class Form1 : Form
     // File Type for unsupported input extensions (e.g. .rm/.rmvb) - respect whatever the user
     // already has selected instead.
     private bool _hasStartedASplit;
+
+    // Whichever of optSegmentLength/optNumberOfSegments was checked last - used to revert back
+    // to it if the user picks Scene Detect but PySceneDetect turns out not to be installed.
+    private RadioButton? _lastValidSegmentModeRadio;
 
     public Form1()
     {
@@ -70,6 +75,7 @@ public partial class Form1 : Form
         btnOpenFile.Click += BtnOpenFile_Click;
         btnOpenFolder.Click += BtnOpenFolder_Click;
         btnOpenLogFile.Click += BtnOpenLogFile_Click;
+        btnClear.Click += BtnClear_Click;
 
         txtMediaFile.TextChanged += TxtMediaFile_TextChanged;
         txtMediaFile.Leave += (_, _) => UpdateMediaLength();
@@ -77,8 +83,18 @@ public partial class Form1 : Form
 
         chkUseTheCompleteFile.CheckedChanged += ChkUseTheCompleteFile_CheckedChanged;
         chkSplitIntoSegments.CheckedChanged += ChkSplitIntoSegments_CheckedChanged;
-        optSegmentLength.CheckedChanged += (_, _) => UpdateSegmentModeControls();
-        optNumberOfSegments.CheckedChanged += (_, _) => UpdateSegmentModeControls();
+        optSegmentLength.CheckedChanged += (_, _) =>
+        {
+            if (optSegmentLength.Checked) _lastValidSegmentModeRadio = optSegmentLength;
+            UpdateSegmentModeControls();
+        };
+        optNumberOfSegments.CheckedChanged += (_, _) =>
+        {
+            if (optNumberOfSegments.Checked) _lastValidSegmentModeRadio = optNumberOfSegments;
+            UpdateSegmentModeControls();
+        };
+        radSceneDetect.CheckedChanged += RadSceneDetect_CheckedChanged;
+        toolTip.SetToolTip(radSceneDetect, "Splits the video at its detected scene/shot changes, using PySceneDetect.");
 
         // Drag & drop a file either straight onto the Media File textbox or anywhere else in the
         // Input group box.
@@ -91,6 +107,7 @@ public partial class Form1 : Form
 
         // Initial visibility matches the checkbox/radio defaults set in the designer.
         ChkSplitIntoSegments_CheckedChanged(this, EventArgs.Empty);
+        UpdateSceneDetectAvailability("");
 
         // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry).
         string[] args = Environment.GetCommandLineArgs();
@@ -132,6 +149,7 @@ public partial class Form1 : Form
         bool show = chkSplitIntoSegments.Checked;
         optSegmentLength.Visible = show;
         optNumberOfSegments.Visible = show;
+        radSceneDetect.Visible = show;
         txtSegmentLenght.Visible = show;
         txtNoOfSegments.Visible = show;
         if (show) UpdateSegmentModeControls();
@@ -141,6 +159,65 @@ public partial class Form1 : Form
     {
         txtSegmentLenght.Enabled = optSegmentLength.Checked;
         txtNoOfSegments.Enabled = optNumberOfSegments.Checked;
+    }
+
+    /// <summary>
+    /// "Detect Scenes" only makes sense for video input, so it's disabled for audio files (same
+    /// spirit as the .rm/.rmvb-input-only output gating) - falling back to Length mode if it was
+    /// the selected option when a non-video file gets loaded.
+    /// </summary>
+    private void UpdateSceneDetectAvailability(string media)
+    {
+        string ext = Path.GetExtension(media);
+        bool isVideo = !string.IsNullOrEmpty(ext) &&
+            (VideoExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase) ||
+             InputOnlyVideoExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase));
+
+        radSceneDetect.Enabled = isVideo;
+        if (!isVideo && radSceneDetect.Checked)
+            optSegmentLength.Checked = true;
+    }
+
+    /// <summary>
+    /// Checks for PySceneDetect as soon as the user picks "Scene Detect", rather than waiting
+    /// until Split - if it's missing, prompts and reverts back to whichever mode was selected
+    /// before. This is only a heads-up, though: the user might not actually install it before
+    /// clicking Split, so the same check (and the same prompt) happens again there too.
+    /// </summary>
+    private void RadSceneDetect_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (!radSceneDetect.Checked) return;
+        if (FindPySceneDetect() != null) return;
+
+        // Only snap back to the previous mode on Cancel - clicking OK means the user is going to
+        // go install it, so keep Scene Detect selected as their stated intent rather than
+        // silently reverting the choice they just made.
+        if (ShowPySceneDetectNotFoundPrompt() == DialogResult.Cancel)
+            (_lastValidSegmentModeRadio ?? optSegmentLength).Checked = true;
+    }
+
+    /// <summary>
+    /// "Do you want to go to that website now?" - opens scenedetect.com on OK, does nothing on
+    /// Cancel. Either way, the caller is still responsible for not proceeding with Scene Detect.
+    /// </summary>
+    private static DialogResult ShowPySceneDetectNotFoundPrompt()
+    {
+        var result = MessageBox.Show(
+            "The application PySceneDetect was not found. That application must be installed in order to use this feature. " +
+            "It is either missing or not configured correctly in the settings. It can be downloaded from the website scenedetect.com .\n\n" +
+            "Do you want to go to that website now?",
+            "Split Media Files", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+
+        if (result == DialogResult.OK)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "https://www.scenedetect.com",
+                UseShellExecute = true
+            });
+        }
+
+        return result;
     }
 
     private void TxtMediaFile_TextChanged(object? sender, EventArgs e)
@@ -167,6 +244,8 @@ public partial class Form1 : Form
                 TrySelectComboExtension(".mp4");
             }
         }
+
+        UpdateSceneDetectAvailability(media);
     }
 
     private void TxtOutputFile_TextChanged(object? sender, EventArgs e)
@@ -200,8 +279,24 @@ public partial class Form1 : Form
     }
 
     /// <summary>
+    /// True if <paramref name="name"/>'s trailing dot-segment (per Path.GetExtension) is just the
+    /// ?/# segment-number placeholder run (e.g. "The.Faculty.??") rather than a real extension -
+    /// so it must not be mistaken for one when combining with the Output File Type combo.
+    /// </summary>
+    private static bool HasPlaceholderOnlyExtension(string name)
+    {
+        if (!Path.HasExtension(name)) return false;
+        string ext = Path.GetExtension(name); // includes the leading '.', e.g. ".??"
+        for (int i = 1; i < ext.Length; i++)
+            if (ext[i] != '?' && ext[i] != '#') return false;
+        return true;
+    }
+
+    /// <summary>
     /// Changing the Output File Type replaces whatever extension is currently on the Output File
-    /// Name field (same convention as a typical Save As "type" dropdown).
+    /// Name field (same convention as a typical Save As "type" dropdown) - unless that "extension"
+    /// is actually just the ?/# placeholder run, in which case it's kept and the new extension is
+    /// appended after it instead of being stripped away.
     /// </summary>
     private void CboOutputFileType_SelectedIndexChanged(object? sender, EventArgs e)
     {
@@ -211,7 +306,8 @@ public partial class Form1 : Form
         string? newExt = cboOutputFileType.SelectedItem as string;
         if (string.IsNullOrEmpty(newExt)) return;
 
-        txtOutputFile.Text = Path.GetFileNameWithoutExtension(name) + newExt;
+        string baseName = HasPlaceholderOnlyExtension(name) ? name : Path.GetFileNameWithoutExtension(name);
+        txtOutputFile.Text = baseName + newExt;
     }
 
     /// <summary>
@@ -227,6 +323,25 @@ public partial class Form1 : Form
         if (!string.IsNullOrEmpty(defaultFolder)) return defaultFolder;
 
         return Path.GetDirectoryName(media) ?? "";
+    }
+
+    /// <summary>
+    /// Common convention for every Browse button in this app: point a file-open/save dialog at
+    /// whatever <paramref name="currentText"/> currently refers to - an existing file gets
+    /// pre-selected (which also implies its folder as the initial directory), an existing folder
+    /// just opens showing it, anything else (blank, a path that doesn't exist yet, etc.) leaves
+    /// the dialog at its own default. <see cref="Directory.Exists"/>/<see cref="File.Exists"/>
+    /// already treat a trailing "\" the same as without one, so that's handled for free.
+    /// </summary>
+    internal static void SeedDialogLocation(FileDialog dlg, string currentText)
+    {
+        string text = currentText.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+
+        if (File.Exists(text))
+            dlg.FileName = text;
+        else if (Directory.Exists(text))
+            dlg.InitialDirectory = text;
     }
 
     private void BtnBrowseOutputFolder_Click(object? sender, EventArgs e)
@@ -247,6 +362,7 @@ public partial class Form1 : Form
             Title = "Select media file",
             Filter = BuildMediaFilter()
         };
+        SeedDialogLocation(dlg, txtMediaFile.Text);
 
         if (dlg.ShowDialog() != DialogResult.OK) return;
         txtMediaFile.Text = dlg.FileName;
@@ -330,6 +446,39 @@ public partial class Form1 : Form
         TrySelectComboExtension(Path.GetExtension(dlg.FileName));
     }
 
+    /// <summary>Resets every field to how it looks when the window is first opened.</summary>
+    private void BtnClear_Click(object? sender, EventArgs e)
+    {
+        txtMediaFile.Text = "";
+        lblLength.Text = "";
+
+        chkUseTheCompleteFile.Checked = true;
+        txtInputStart.Text = "";
+        txtInputEnd.Text = "";
+        txtFadeInLength.Text = "0";
+        txtFadeOutLength.Text = "0";
+
+        chkSplitIntoSegments.Checked = false;
+        optSegmentLength.Checked = true;
+        txtSegmentLenght.Text = "";
+        txtNoOfSegments.Text = "";
+
+        txtOutputFolder.Text = "";
+        txtOutputFile.Text = "";
+        cboOutputFileType.SelectedIndex = 0;
+
+        progressBar.Value = 0;
+        lblEstimatedRemaining.Text = "Estimated remaining time: —";
+
+        btnOpenFile.Enabled = false;
+        btnOpenLogFile.Enabled = false;
+
+        _firstOutputFile = null;
+        _lastLogFile = null;
+        _currentOutputFiles = [];
+        _hasStartedASplit = false;
+    }
+
     private async void btnSplit_Click(object sender, EventArgs e)
     {
         string media = txtMediaFile.Text.Trim();
@@ -346,11 +495,17 @@ public partial class Form1 : Form
             return;
         }
 
-        // A manually-typed extension in the name wins over the Output File Type combo.
-        string outputFileName = Path.HasExtension(outputName)
+        // A manually-typed extension in the name wins over the Output File Type combo - unless
+        // that "extension" is actually just the ?/# placeholder run (e.g. "The.Faculty.??"),
+        // which isn't a real extension and should get the combo's extension appended after it.
+        string outputFileName = (Path.HasExtension(outputName) && !HasPlaceholderOnlyExtension(outputName))
             ? outputName
             : outputName + (cboOutputFileType.SelectedItem as string ?? AudioExtensions[0]);
         string output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
+
+        // Ask about creating a missing output folder up front, before any of the (potentially
+        // slow - ffmpeg duration probe, scene detection) work below runs for nothing if declined.
+        if (!EnsureOutputFolderExists(output)) return;
 
         string inputExt = Path.GetExtension(media).ToLowerInvariant();
         string outputExt = Path.GetExtension(output).ToLowerInvariant();
@@ -411,7 +566,69 @@ public partial class Form1 : Form
             return;
         }
 
-        if (!TryBuildSegments(rangeStart, rangeEnd, out var segments, out string segError))
+        List<Segment> segments;
+        if (chkSplitIntoSegments.Checked && radSceneDetect.Checked)
+        {
+            string? scenedetectExe = FindPySceneDetect();
+            if (scenedetectExe == null)
+            {
+                // Same prompt as when Scene Detect was first selected - the user may have clicked
+                // Cancel there (or OK without actually installing it yet), so check again here too.
+                ShowPySceneDetectNotFoundPrompt();
+                return;
+            }
+
+            // Scene detection shells out to an external process and can take a while, so enter
+            // the busy state early - purely so Cancel is available during detection too. This is
+            // restored immediately below; the ffmpeg phase re-enters it again further down.
+            btnSplit.Enabled = false;
+            btnClear.Enabled = false;
+            btnCancel.Enabled = true;
+            _cancelRequested = false;
+
+            // PySceneDetect doesn't give us anything easy to parse for real progress, so this is
+            // a deliberately rough countdown (assumed ~30x realtime processing speed, based on the
+            // full video length regardless of any Start at/End at trim) rather than an accurate one
+            // - just so the label isn't frozen for the whole detection phase.
+            double estimatedDetectSecs = Math.Max(totalDuration.TotalSeconds / 30.0, 1.0);
+            using var detectTickCts = new CancellationTokenSource();
+            Task detectTickTask = RunDetectionEtaTickerAsync(estimatedDetectSecs, detectTickCts.Token);
+
+            List<(TimeSpan Start, TimeSpan End)> detected;
+            string detectError;
+            try
+            {
+                (detected, detectError) = await DetectScenesAsync(scenedetectExe, media, rangeStart, rangeEnd, totalDuration);
+            }
+            finally
+            {
+                detectTickCts.Cancel();
+                try { await detectTickTask; } catch (OperationCanceledException) { }
+
+                btnSplit.Enabled = true;
+                btnClear.Enabled = true;
+                btnCancel.Enabled = false;
+                _scenedetectProcess = null;
+            }
+
+            if (_cancelRequested)
+            {
+                lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                return;
+            }
+            if (detected.Count == 0)
+            {
+                MessageBox.Show(string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError,
+                    "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            lblEstimatedRemaining.Text = "Estimated remaining time: —";
+            segments = detected
+                .Select((s, i) => new Segment(s.Start, s.End, i == 0, i == detected.Count - 1))
+                .ToList();
+        }
+        else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError))
         {
             MessageBox.Show(segError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
@@ -420,11 +637,12 @@ public partial class Form1 : Form
         bool extractAudioOnly = !outputIsVideo;
         string codecArgs = GetCodecArgs(outputExt, outputIsVideo);
 
-        var outputFiles = segments.Count == 1
-            ? [output]
-            : Enumerable.Range(1, segments.Count).Select(i => BuildSegmentFileName(output, i, segments.Count)).ToList();
-
-        if (!EnsureOutputFolderExists(output)) return;
+        // Always run the name through placeholder substitution, even for a single output file -
+        // otherwise a literal "?" left in the path reaches FFmpeg (illegal on Windows, fails
+        // outright) and a literal "#" would silently produce a weirdly-named file.
+        var outputFiles = Enumerable.Range(1, segments.Count)
+            .Select(i => BuildSegmentFileName(output, i, segments.Count))
+            .ToList();
 
         var existing = outputFiles.Where(File.Exists).ToList();
         if (existing.Count > 0)
@@ -441,9 +659,9 @@ public partial class Form1 : Form
 
         _hasStartedASplit = true;
         btnSplit.Enabled = false;
+        btnClear.Enabled = false;
         btnCancel.Enabled = true;
         btnOpenFile.Enabled = false;
-        btnOpenFolder.Enabled = false;
         btnOpenLogFile.Enabled = false;
         _cancelRequested = false;
         progressBar.Value = 0;
@@ -474,7 +692,6 @@ public partial class Form1 : Form
 
             _firstOutputFile = outputFiles[0];
             btnOpenFile.Enabled = File.Exists(_firstOutputFile);
-            btnOpenFolder.Enabled = true;
             progressBar.Value = progressBar.Maximum;
             lblEstimatedRemaining.Text = "Estimated remaining time: Done";
             MessageBox.Show(
@@ -490,14 +707,15 @@ public partial class Form1 : Form
         }
         catch (Exception ex)
         {
-            btnOpenFolder.Enabled = !string.IsNullOrEmpty(Path.GetDirectoryName(output));
             MessageBox.Show("Split failed: " + ex.Message, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
             btnSplit.Enabled = true;
+            btnClear.Enabled = true;
             btnCancel.Enabled = false;
             _ffmpegProcess = null;
+            _scenedetectProcess = null;
         }
     }
 
@@ -648,8 +866,13 @@ public partial class Form1 : Form
     }
 
     /// <summary>
-    /// "Output.mp3" -&gt; "Output - part1.mp3". "Output??.mp3" -&gt; "Output01.mp3" ("?" wins over "#";
-    /// the run's length sets the zero-padded width, widened only if more digits are needed).
+    /// "Output.mp3" -&gt; "Output - part1.mp3" (only when there's more than one output file - a lone
+    /// output with no placeholder keeps the exact typed name). "Output??.mp3" -&gt; "Output01.mp3"
+    /// ("?" wins over "#"; the run's length sets the zero-padded width exactly - it does NOT widen
+    /// when the segment count exceeds what that width holds, e.g. two "?" gives 01..99 then plain
+    /// 100, 101... since PadLeft only ever adds digits, never truncates). Placeholder substitution
+    /// always runs, even for a single output file, since a literal "?" left in the path is an
+    /// illegal Windows filename character and would otherwise make FFmpeg fail outright.
     /// </summary>
     private static string BuildSegmentFileName(string outputPath, int index, int totalCount)
     {
@@ -657,14 +880,14 @@ public partial class Form1 : Form
         string nameNoExt = Path.GetFileNameWithoutExtension(outputPath);
         string ext = Path.GetExtension(outputPath);
 
-        string finalName = ReplacePlaceholderRun(nameNoExt, '?', index, totalCount)
-                         ?? ReplacePlaceholderRun(nameNoExt, '#', index, totalCount)
-                         ?? $"{nameNoExt} - part{index}";
+        string? substituted = ReplacePlaceholderRun(nameNoExt, '?', index)
+                            ?? ReplacePlaceholderRun(nameNoExt, '#', index);
+        string finalName = substituted ?? (totalCount > 1 ? $"{nameNoExt} - part{index}" : nameNoExt);
 
         return string.IsNullOrEmpty(dir) ? finalName + ext : Path.Combine(dir, finalName + ext);
     }
 
-    private static string? ReplacePlaceholderRun(string name, char placeholder, int index, int totalCount)
+    private static string? ReplacePlaceholderRun(string name, char placeholder, int index)
     {
         int start = name.IndexOf(placeholder);
         if (start < 0) return null;
@@ -672,9 +895,7 @@ public partial class Form1 : Form
         int end = start;
         while (end < name.Length && name[end] == placeholder) end++;
 
-        int runLength = end - start;
-        int digitsNeeded = totalCount.ToString(CultureInfo.InvariantCulture).Length;
-        int width = Math.Max(runLength, digitsNeeded);
+        int width = end - start; // exactly the number of placeholder characters typed
         string numberStr = index.ToString(CultureInfo.InvariantCulture).PadLeft(width, '0');
 
         return name[..start] + numberStr + name[end..];
@@ -859,7 +1080,10 @@ public partial class Form1 : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (_ffmpegProcess != null && !_ffmpegProcess.HasExited)
+        bool ffmpegBusy = _ffmpegProcess != null && !_ffmpegProcess.HasExited;
+        bool scenedetectBusy = _scenedetectProcess != null && !_scenedetectProcess.HasExited;
+
+        if (ffmpegBusy || scenedetectBusy)
         {
             var result = MessageBox.Show(
                 "A split is in progress. If you close the application, the output file(s) will be deleted.",
@@ -875,7 +1099,8 @@ public partial class Form1 : Form
             }
 
             _cancelRequested = true;
-            try { _ffmpegProcess.Kill(entireProcessTree: true); } catch { }
+            try { _ffmpegProcess?.Kill(entireProcessTree: true); } catch { }
+            try { _scenedetectProcess?.Kill(entireProcessTree: true); } catch { }
 
             foreach (string f in _currentOutputFiles)
             {
@@ -899,6 +1124,7 @@ public partial class Form1 : Form
 
         _cancelRequested = true;
         try { _ffmpegProcess?.Kill(entireProcessTree: true); } catch { }
+        try { _scenedetectProcess?.Kill(entireProcessTree: true); } catch { }
     }
 
     private void BtnOpenFile_Click(object? sender, EventArgs e)
@@ -918,9 +1144,21 @@ public partial class Form1 : Form
             Process.Start("explorer.exe", $"/select,\"{_firstOutputFile}\"");
             return;
         }
+
         string folder = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
-        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
-            Process.Start("explorer.exe", $"\"{folder}\"");
+        if (string.IsNullOrEmpty(folder))
+        {
+            MessageBox.Show("No output folder is set.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (!Directory.Exists(folder))
+        {
+            // Just informational - the folder is created (with confirmation) when Split runs, not from here.
+            MessageBox.Show($"The output folder \"{folder}\" does not exist.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        Process.Start("explorer.exe", $"\"{folder}\"");
     }
 
     private void BtnOpenLogFile_Click(object? sender, EventArgs e)
@@ -964,6 +1202,174 @@ public partial class Form1 : Form
         if (File.Exists(common)) return common;
 
         return null;
+    }
+
+    /// <summary>
+    /// Same search order used everywhere PySceneDetect is located - both to actually run a split
+    /// and to report its installed version in the About box - so the two never disagree.
+    /// </summary>
+    internal static string? FindPySceneDetect()
+    {
+        string configured = AppSettings.PySceneDetectPath;
+        if (!string.IsNullOrEmpty(configured))
+        {
+            // An explicit setting is authoritative - unlike the auto-detect steps below, it does
+            // NOT fall through to them if it doesn't resolve to a real file, since silently
+            // ignoring a wrong setting would mask a misconfiguration. Accepts either a folder
+            // (scenedetect.exe is assumed to live directly inside it) or the exe's own full path.
+            string candidate = Directory.Exists(configured) && !File.Exists(configured)
+                ? Path.Combine(configured, "scenedetect.exe")
+                : configured;
+            return File.Exists(candidate) ? candidate : null;
+        }
+
+        string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scenedetect.exe");
+        if (File.Exists(local)) return local;
+
+        foreach (string dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+        {
+            string candidate = Path.Combine(dir.Trim(), "scenedetect.exe");
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        string common = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "PySceneDetect", "scenedetect.exe");
+        if (File.Exists(common)) return common;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Ticks "Detecting scenes... Estimated remaining time: ..." down once a second, purely as a
+    /// rough (not accurate) sense of progress while <see cref="DetectScenesAsync"/> runs - stops
+    /// counting down once it hits zero rather than going negative, since the real detection could
+    /// still be running longer than the rough estimate.
+    /// </summary>
+    private async Task RunDetectionEtaTickerAsync(double estimatedTotalSeconds, CancellationToken token)
+    {
+        var start = DateTime.UtcNow;
+        try
+        {
+            while (true)
+            {
+                double remaining = Math.Max(estimatedTotalSeconds - (DateTime.UtcNow - start).TotalSeconds, 0);
+                lblEstimatedRemaining.Text = $"Detecting scenes... Estimated remaining time: {FormatRemainingSeconds(remaining)}";
+                await Task.Delay(1000, token);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private static string FormatRemainingSeconds(double seconds) =>
+        seconds < 60 ? $"{(int)seconds}s" : $"{(int)(seconds / 60)}m {(int)(seconds % 60)}s";
+
+    /// <summary>
+    /// Runs PySceneDetect (detect-adaptive) to find scene/shot changes, windowed to [rangeStart,
+    /// rangeEnd) unless that's the whole file. Detection itself only produces a CSV of cut points
+    /// via "list-scenes" - the actual splitting is still done by this app's own ffmpeg pipeline
+    /// (BuildFfmpegArgs/RunSplitAsync), so fades/naming/codec-choice/progress all keep working
+    /// exactly as they do for the other two split modes.
+    /// </summary>
+    private async Task<(List<(TimeSpan Start, TimeSpan End)> Scenes, string Error)> DetectScenesAsync(
+        string scenedetectExe, string media, TimeSpan rangeStart, TimeSpan rangeEnd, TimeSpan totalDuration)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "SplitMediaFiles-SceneDetect-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var argParts = new List<string> { $"-i \"{FfmpegPath(media)}\"" };
+
+            bool isFullRange = rangeStart <= TimeSpan.Zero && rangeEnd >= totalDuration;
+            if (!isFullRange)
+            {
+                argParts.Add("time");
+                argParts.Add($"--start {FormatSceneDetectTimecode(rangeStart)}");
+                argParts.Add($"--end {FormatSceneDetectTimecode(rangeEnd)}");
+            }
+
+            argParts.Add("detect-adaptive");
+            argParts.Add("list-scenes");
+            argParts.Add("--filename scenes.csv");
+            argParts.Add($"--output \"{FfmpegPath(tempDir)}\"");
+            argParts.Add("--skip-cuts"); // RFC 4180 CSV: header row, then one row per scene, no variable-width cut-list row
+            argParts.Add("--quiet"); // suppress list-scenes' own console table dump; keeps default logging for error diagnostics
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = scenedetectExe,
+                Arguments = string.Join(" ", argParts),
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            using var process = new Process { StartInfo = psi };
+            process.Start();
+            _scenedetectProcess = process;
+
+            string stderr = await process.StandardError.ReadToEndAsync();
+            await process.StandardOutput.ReadToEndAsync(); // must drain to avoid a full pipe buffer deadlock; content unused
+            await process.WaitForExitAsync();
+
+            if (_cancelRequested) return ([], "");
+
+            if (process.ExitCode != 0)
+                return ([], $"Scene detection failed (exit code {process.ExitCode}).\n{stderr}".Trim());
+
+            string csvPath = Path.Combine(tempDir, "scenes.csv");
+            if (!File.Exists(csvPath))
+                return ([], "Scene detection did not produce a scene list.");
+
+            var scenes = ParseSceneListCsv(csvPath);
+            return scenes.Count > 0 ? (scenes, "") : (scenes, "No scenes were detected.");
+        }
+        catch (Exception ex)
+        {
+            return ([], "Could not run PySceneDetect: " + ex.Message);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Reads the "Start Time (seconds)"/"End Time (seconds)" columns from a PySceneDetect
+    /// list-scenes --skip-cuts CSV (header row, then one row per scene).
+    /// </summary>
+    private static List<(TimeSpan Start, TimeSpan End)> ParseSceneListCsv(string csvPath)
+    {
+        var result = new List<(TimeSpan, TimeSpan)>();
+        string[] lines = File.ReadAllLines(csvPath, Encoding.UTF8);
+        if (lines.Length < 2) return result;
+
+        string[] headers = lines[0].Split(',');
+        int startIdx = Array.IndexOf(headers, "Start Time (seconds)");
+        int endIdx = Array.IndexOf(headers, "End Time (seconds)");
+        if (startIdx < 0 || endIdx < 0) return result;
+
+        for (int i = 1; i < lines.Length; i++)
+        {
+            string[] cols = lines[i].Split(',');
+            if (cols.Length <= Math.Max(startIdx, endIdx)) continue;
+
+            if (double.TryParse(cols[startIdx], NumberStyles.Float, CultureInfo.InvariantCulture, out double startSecs) &&
+                double.TryParse(cols[endIdx], NumberStyles.Float, CultureInfo.InvariantCulture, out double endSecs))
+            {
+                result.Add((TimeSpan.FromSeconds(startSecs), TimeSpan.FromSeconds(endSecs)));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>HH:MM:SS.fff, with HH not capped at 24 (unlike TimeSpan's own "hh" format specifier).</summary>
+    private static string FormatSceneDetectTimecode(TimeSpan t)
+    {
+        int totalHours = (int)t.TotalHours;
+        return $"{totalHours:D2}:{t.Minutes:D2}:{t.Seconds:D2}.{t.Milliseconds:D3}";
     }
 
     private void menuCreateShortcut_Click(object? sender, EventArgs e)
