@@ -95,6 +95,8 @@ public partial class Form1 : Form
         toolTip.SetToolTip(chkTrimToRange,
             "Unchecked: use the complete file.\n" +
             "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.");
+        toolTip.SetToolTip(btnSplit,
+            "Starts converting/splitting/trimming the media file, depending on the options selected above.");
 
         // Populate before wiring SelectedIndexChanged so the initial default doesn't fire it.
         cboOutputFileType.Items.AddRange(AudioExtensions.Concat(VideoExtensions)

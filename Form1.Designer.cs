@@ -391,7 +391,7 @@ partial class Form1
         btnSplit.Name = "btnSplit";
         btnSplit.Size = new Size(127, 37);
         btnSplit.TabIndex = 16;
-        btnSplit.Text = "Split";
+        btnSplit.Text = "Start";
         btnSplit.UseVisualStyleBackColor = true;
         btnSplit.Click += btnSplit_Click;
         // 
