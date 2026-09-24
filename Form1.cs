@@ -139,7 +139,11 @@ public partial class Form1 : Form
             UpdateSegmentModeControls();
         };
         radSceneDetect.CheckedChanged += RadSceneDetect_CheckedChanged;
+        radSceneDetect.CheckedChanged += (_, _) => UpdateApproveTimestampsVisibility();
         toolTip.SetToolTip(radSceneDetect, "Splits the video at its detected scene/shot changes, using PySceneDetect.");
+        toolTip.SetToolTip(chkApproveTimestamps,
+            "Before splitting, opens a window listing every detected scene's start/end time so you can " +
+            "review, edit, add, or delete them (chronologically re-sorted if needed) before the file is actually split.");
 
         // Drag & drop a file either straight onto the Media File textbox or anywhere else in the
         // Input group box.
@@ -277,12 +281,19 @@ public partial class Form1 : Form
         txtSegmentLenght.Visible = show;
         txtNoOfSegments.Visible = show;
         if (show) UpdateSegmentModeControls();
+        UpdateApproveTimestampsVisibility();
     }
 
     private void UpdateSegmentModeControls()
     {
         txtSegmentLenght.Enabled = optSegmentLength.Checked;
         txtNoOfSegments.Enabled = optNumberOfSegments.Checked;
+    }
+
+    /// <summary>Only relevant (and visible) once both "Split into segments" and "Scene Detect" are selected.</summary>
+    private void UpdateApproveTimestampsVisibility()
+    {
+        chkApproveTimestamps.Visible = chkSplitIntoSegments.Checked && radSceneDetect.Checked;
     }
 
     /// <summary>
@@ -619,6 +630,7 @@ public partial class Form1 : Form
         optSegmentLength.Checked = true;
         txtSegmentLenght.Text = "";
         txtNoOfSegments.Text = "";
+        chkApproveTimestamps.Checked = false;
 
         txtOutputFolder.Text = AppSettings.DefaultOutputFolder;
         txtOutputFile.Text = "";
@@ -763,10 +775,10 @@ public partial class Form1 : Form
             Task detectTickTask = RunDetectionEtaTickerAsync(estimatedDetectSecs, detectTickCts.Token);
 
             List<(TimeSpan Start, TimeSpan End)> detected;
-            string detectError;
+            string detectError, csvPath, sceneTempDir;
             try
             {
-                (detected, detectError) = await DetectScenesAsync(scenedetectExe, media, rangeStart, rangeEnd, totalDuration);
+                (detected, detectError, csvPath, sceneTempDir) = await DetectScenesAsync(scenedetectExe, media, rangeStart, rangeEnd, totalDuration);
             }
             finally
             {
@@ -779,24 +791,53 @@ public partial class Form1 : Form
                 _scenedetectProcess = null;
             }
 
-            if (_cancelRequested)
+            // The temp folder (holding scenes.csv) has to survive until the "Approve Timestamps"
+            // dialog below is done with it, so cleanup is deferred to this finally instead of
+            // happening inside DetectScenesAsync itself.
+            try
             {
-                lblEstimatedRemaining.Text = "Estimated remaining time: —";
-                SetStatus("Cancelled.");
-                return;
-            }
-            if (detected.Count == 0)
-            {
-                string detectFailMessage = string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError;
-                MessageBox.Show(detectFailMessage, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                SetStatus(detectFailMessage, StatusLevel.Warning);
-                return;
-            }
+                if (_cancelRequested)
+                {
+                    lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                    SetStatus("Cancelled.");
+                    return;
+                }
+                if (detected.Count == 0)
+                {
+                    string detectFailMessage = string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError;
+                    MessageBox.Show(detectFailMessage, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    SetStatus(detectFailMessage, StatusLevel.Warning);
+                    return;
+                }
 
-            lblEstimatedRemaining.Text = "Estimated remaining time: —";
-            segments = detected
-                .Select((s, i) => new Segment(s.Start, s.End, i == 0, i == detected.Count - 1))
-                .ToList();
+                if (chkApproveTimestamps.Checked)
+                {
+                    using var approveForm = new ApproveScenesForm(detected);
+                    if (approveForm.ShowDialog(this) != DialogResult.OK)
+                    {
+                        lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                        SetStatus("Cancelled.");
+                        return;
+                    }
+
+                    detected = approveForm.Scenes; // already validated and sorted chronologically
+                    if (!string.IsNullOrEmpty(csvPath))
+                    {
+                        // Best-effort - the in-memory list below is authoritative regardless of
+                        // whether this write succeeds.
+                        try { WriteSceneListCsv(csvPath, detected); } catch { }
+                    }
+                }
+
+                lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                segments = detected
+                    .Select((s, i) => new Segment(s.Start, s.End, i == 0, i == detected.Count - 1))
+                    .ToList();
+            }
+            finally
+            {
+                if (!string.IsNullOrEmpty(sceneTempDir)) { try { Directory.Delete(sceneTempDir, recursive: true); } catch { } }
+            }
         }
         else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError, out Control? invalidSegmentField))
         {
@@ -981,7 +1022,7 @@ public partial class Form1 : Form
     /// <summary>
     /// Parses "7", "0:07", "0:00:07" and fractional/comma variants ("7.5", "7,5") as a duration.
     /// </summary>
-    private static bool TryParseDuration(string? input, out TimeSpan result)
+    internal static bool TryParseDuration(string? input, out TimeSpan result)
     {
         result = TimeSpan.Zero;
         if (string.IsNullOrWhiteSpace(input)) return false;
@@ -1482,7 +1523,12 @@ public partial class Form1 : Form
     /// (BuildFfmpegArgs/RunSplitAsync), so fades/naming/codec-choice/progress all keep working
     /// exactly as they do for the other two split modes.
     /// </summary>
-    private async Task<(List<(TimeSpan Start, TimeSpan End)> Scenes, string Error)> DetectScenesAsync(
+    /// <remarks>
+    /// Unlike before, this no longer deletes <paramref name="tempDir"/>-equivalent (returned as
+    /// <c>TempDir</c>) itself - the caller may need the CSV to stay around a bit longer (for the
+    /// "Approve Timestamps" review dialog) and is responsible for cleaning it up once truly done.
+    /// </remarks>
+    private async Task<(List<(TimeSpan Start, TimeSpan End)> Scenes, string Error, string CsvPath, string TempDir)> DetectScenesAsync(
         string scenedetectExe, string media, TimeSpan rangeStart, TimeSpan rangeEnd, TimeSpan totalDuration)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), "SplitMediaFiles-SceneDetect-" + Guid.NewGuid().ToString("N"));
@@ -1525,33 +1571,31 @@ public partial class Form1 : Form
             await process.StandardOutput.ReadToEndAsync(); // must drain to avoid a full pipe buffer deadlock; content unused
             await process.WaitForExitAsync();
 
-            if (_cancelRequested) return ([], "");
+            if (_cancelRequested) return ([], "", "", tempDir);
 
             if (process.ExitCode != 0)
-                return ([], $"Scene detection failed (exit code {process.ExitCode}).\n{stderr}".Trim());
+                return ([], $"Scene detection failed (exit code {process.ExitCode}).\n{stderr}".Trim(), "", tempDir);
 
             string csvPath = Path.Combine(tempDir, "scenes.csv");
             if (!File.Exists(csvPath))
-                return ([], "Scene detection did not produce a scene list.");
+                return ([], "Scene detection did not produce a scene list.", "", tempDir);
 
             var scenes = ParseSceneListCsv(csvPath);
-            return scenes.Count > 0 ? (scenes, "") : (scenes, "No scenes were detected.");
+            return scenes.Count > 0 ? (scenes, "", csvPath, tempDir) : (scenes, "No scenes were detected.", csvPath, tempDir);
         }
         catch (Exception ex)
         {
-            return ([], "Could not run PySceneDetect: " + ex.Message);
-        }
-        finally
-        {
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
+            return ([], "Could not run PySceneDetect: " + ex.Message, "", tempDir);
         }
     }
 
     /// <summary>
     /// Reads the "Start Time (seconds)"/"End Time (seconds)" columns from a PySceneDetect
-    /// list-scenes --skip-cuts CSV (header row, then one row per scene).
+    /// list-scenes --skip-cuts CSV (header row, then one row per scene). Also reused to re-read
+    /// the same file after <see cref="ApproveScenesForm"/> has rewritten it (see
+    /// <see cref="WriteSceneListCsv"/>) - both use the same minimal header shape.
     /// </summary>
-    private static List<(TimeSpan Start, TimeSpan End)> ParseSceneListCsv(string csvPath)
+    internal static List<(TimeSpan Start, TimeSpan End)> ParseSceneListCsv(string csvPath)
     {
         var result = new List<(TimeSpan, TimeSpan)>();
         string[] lines = File.ReadAllLines(csvPath, Encoding.UTF8);
@@ -1576,8 +1620,25 @@ public partial class Form1 : Form
         return result;
     }
 
+    /// <summary>
+    /// Rewrites the scene-list CSV with the (already-approved, already-sorted) scenes from
+    /// <see cref="ApproveScenesForm"/> - same minimal header shape <see cref="ParseSceneListCsv"/>
+    /// reads back, with a regenerated "Scene Number" column (1-based) since rows may have been
+    /// added/removed/reordered. Only these three columns are written - PySceneDetect's own richer
+    /// columns (timecodes, frame numbers, length) aren't recomputed since nothing here reads them back.
+    /// </summary>
+    internal static void WriteSceneListCsv(string csvPath, List<(TimeSpan Start, TimeSpan End)> scenes)
+    {
+        var lines = new List<string> { "Scene Number,Start Time (seconds),End Time (seconds)" };
+        for (int i = 0; i < scenes.Count; i++)
+        {
+            lines.Add($"{i + 1},{scenes[i].Start.TotalSeconds.ToString(CultureInfo.InvariantCulture)},{scenes[i].End.TotalSeconds.ToString(CultureInfo.InvariantCulture)}");
+        }
+        File.WriteAllLines(csvPath, lines, Encoding.UTF8);
+    }
+
     /// <summary>HH:MM:SS.fff, with HH not capped at 24 (unlike TimeSpan's own "hh" format specifier).</summary>
-    private static string FormatSceneDetectTimecode(TimeSpan t)
+    internal static string FormatSceneDetectTimecode(TimeSpan t)
     {
         int totalHours = (int)t.TotalHours;
         return $"{totalHours:D2}:{t.Minutes:D2}:{t.Seconds:D2}.{t.Milliseconds:D3}";

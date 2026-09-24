@@ -76,6 +76,7 @@ partial class Form1
         btnOpenFile = new Button();
         toolTip = new ToolTip(components);
         btnClear = new Button();
+        chkApproveTimestamps = new CheckBox();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
@@ -230,6 +231,7 @@ partial class Form1
         // 
         groupBox2.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         groupBox2.Controls.Add(radSceneDetect);
+        groupBox2.Controls.Add(chkApproveTimestamps);
         groupBox2.Controls.Add(cboOutputFileType);
         groupBox2.Controls.Add(label4);
         groupBox2.Controls.Add(btnBrowseOutputFolder);
@@ -261,7 +263,17 @@ partial class Form1
         radSceneDetect.TabStop = true;
         radSceneDetect.Text = "Scene Detect";
         radSceneDetect.UseVisualStyleBackColor = true;
-        // 
+        //
+        // chkApproveTimestamps
+        //
+        chkApproveTimestamps.AutoSize = true;
+        chkApproveTimestamps.Location = new Point(440, 118);
+        chkApproveTimestamps.Name = "chkApproveTimestamps";
+        chkApproveTimestamps.Size = new Size(285, 25);
+        chkApproveTimestamps.TabIndex = 6;
+        chkApproveTimestamps.Text = "Approve Timestamps Before Splitting";
+        chkApproveTimestamps.UseVisualStyleBackColor = true;
+        //
         // cboOutputFileType
         // 
         cboOutputFileType.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -269,7 +281,7 @@ partial class Form1
         cboOutputFileType.Location = new Point(14, 264);
         cboOutputFileType.Name = "cboOutputFileType";
         cboOutputFileType.Size = new Size(300, 29);
-        cboOutputFileType.TabIndex = 10;
+        cboOutputFileType.TabIndex = 11;
         // 
         // label4
         // 
@@ -285,7 +297,7 @@ partial class Form1
         btnBrowseOutputFolder.Location = new Point(687, 187);
         btnBrowseOutputFolder.Name = "btnBrowseOutputFolder";
         btnBrowseOutputFolder.Size = new Size(37, 29);
-        btnBrowseOutputFolder.TabIndex = 9;
+        btnBrowseOutputFolder.TabIndex = 10;
         btnBrowseOutputFolder.Text = "...";
         btnBrowseOutputFolder.UseVisualStyleBackColor = true;
         // 
@@ -304,14 +316,14 @@ partial class Form1
         txtOutputFolder.Location = new Point(12, 187);
         txtOutputFolder.Name = "txtOutputFolder";
         txtOutputFolder.Size = new Size(644, 29);
-        txtOutputFolder.TabIndex = 8;
+        txtOutputFolder.TabIndex = 9;
         // 
         // txtNoOfSegments
         // 
         txtNoOfSegments.Location = new Point(461, 73);
         txtNoOfSegments.Name = "txtNoOfSegments";
         txtNoOfSegments.Size = new Size(132, 29);
-        txtNoOfSegments.TabIndex = 7;
+        txtNoOfSegments.TabIndex = 8;
         // 
         // optNumberOfSegments
         // 
@@ -342,7 +354,7 @@ partial class Form1
         txtSegmentLenght.Location = new Point(461, 32);
         txtSegmentLenght.Name = "txtSegmentLenght";
         txtSegmentLenght.Size = new Size(133, 29);
-        txtSegmentLenght.TabIndex = 6;
+        txtSegmentLenght.TabIndex = 7;
         txtSegmentLenght.Visible = false;
         // 
         // chkSplitIntoSegments
@@ -362,7 +374,7 @@ partial class Form1
         txtOutputFile.Location = new Point(324, 263);
         txtOutputFile.Name = "txtOutputFile";
         txtOutputFile.Size = new Size(332, 29);
-        txtOutputFile.TabIndex = 11;
+        txtOutputFile.TabIndex = 12;
         // 
         // label3
         // 
@@ -379,7 +391,7 @@ partial class Form1
         btnBrowseForOutputFile.Location = new Point(687, 263);
         btnBrowseForOutputFile.Name = "btnBrowseForOutputFile";
         btnBrowseForOutputFile.Size = new Size(37, 29);
-        btnBrowseForOutputFile.TabIndex = 12;
+        btnBrowseForOutputFile.TabIndex = 13;
         btnBrowseForOutputFile.Text = "...";
         btnBrowseForOutputFile.UseVisualStyleBackColor = true;
         // 
@@ -638,4 +650,5 @@ partial class Form1
     private Button btnBrowseOutputFolder;
     private RadioButton radSceneDetect;
     private Button btnClear;
+    private CheckBox chkApproveTimestamps;
 }
