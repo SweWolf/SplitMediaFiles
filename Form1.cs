@@ -414,6 +414,30 @@ public partial class Form1 : Form
         return false;
     }
 
+    /// <summary>
+    /// Returns an error message if <paramref name="path"/> contains a character that isn't
+    /// allowed in a file or folder name on this OS (on Windows " &lt; &gt; | : * ? and control
+    /// characters), otherwise null. FFmpeg only reports a cryptic exit code (-22) for those.
+    /// (Same routine in all the SweWolf FFmpeg apps.)
+    /// </summary>
+    private static string? GetInvalidPathCharError(string path)
+    {
+        char[] invalid = Path.GetInvalidFileNameChars();
+        string root = Path.GetPathRoot(path) ?? "";
+        foreach (string name in path[root.Length..].Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+        {
+            int i = name.IndexOfAny(invalid);
+            if (i < 0) continue;
+
+            string found = char.IsControl(name[i]) ? "an invisible control character" : $"the character \"{name[i]}\"";
+            string shown = string.Join(" ", invalid.Where(c => !char.IsControl(c)
+                && c != Path.DirectorySeparatorChar && c != Path.AltDirectorySeparatorChar));
+            return $"\"{name}\" contains {found}, which is not allowed in file and folder names."
+                + (shown.Length > 0 ? $"\n\nThese characters are not allowed: {shown}" : "");
+        }
+        return null;
+    }
+
     /// <summary>True if both paths resolve to the same file (case-insensitive, full-path normalized).</summary>
     private static bool IsSamePath(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
@@ -676,6 +700,24 @@ public partial class Form1 : Form
             ? outputName
             : outputName + ((cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? AudioExtensions[0]);
         string output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
+
+        // Illegal characters make FFmpeg fail with a cryptic exit code, so catch them here. The name
+        // is checked with its ?/# placeholder run already replaced by a segment number: "?" is a
+        // valid placeholder, and only illegal if one is still left over after that.
+        if (GetInvalidPathCharError(txtOutputFolder.Text.Trim()) is string folderError)
+        {
+            MessageBox.Show(folderError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtOutputFolder.Focus();
+            return;
+        }
+        if (GetInvalidPathCharError(BuildSegmentFileName(outputFileName, 1, 1)) is string nameError)
+        {
+            if (outputFileName.Contains('?'))
+                nameError += "\n\nOnly the first run of ? (or #) is replaced by the segment number.";
+            MessageBox.Show(nameError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            txtOutputFile.Focus();
+            return;
+        }
 
         // Ask about creating a missing output folder up front, before any of the (potentially
         // slow - ffmpeg duration probe, scene detection) work below runs for nothing if declined.
