@@ -62,7 +62,7 @@ public partial class ApproveScenesForm : Form
 
         if (minIndex == 0)
         {
-            MessageBox.Show("The first row has no previous row to merge into.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("The first row has no previous row to merge into.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -82,19 +82,19 @@ public partial class ApproveScenesForm : Form
         {
             if (!Form1.TryParseDuration(row.Cells[0].Value?.ToString(), out var start))
             {
-                MessageBox.Show($"Row {row.Index + 1}: the Start time isn't valid.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Row {row.Index + 1}: the Start time isn't valid.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 dgv.CurrentCell = row.Cells[0];
                 return;
             }
             if (!Form1.TryParseDuration(row.Cells[1].Value?.ToString(), out var end))
             {
-                MessageBox.Show($"Row {row.Index + 1}: the End time isn't valid.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Row {row.Index + 1}: the End time isn't valid.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 dgv.CurrentCell = row.Cells[1];
                 return;
             }
             if (end <= start)
             {
-                MessageBox.Show($"Row {row.Index + 1}: the End time must be after the Start time.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show($"Row {row.Index + 1}: the End time must be after the Start time.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 dgv.CurrentCell = row.Cells[1];
                 return;
             }
@@ -103,7 +103,7 @@ public partial class ApproveScenesForm : Form
 
         if (result.Count == 0)
         {
-            MessageBox.Show("At least one scene is required.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("At least one scene is required.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 

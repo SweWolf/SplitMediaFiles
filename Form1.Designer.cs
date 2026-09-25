@@ -345,7 +345,7 @@ partial class Form1
         optSegmentLength.Size = new Size(147, 25);
         optSegmentLength.TabIndex = 3;
         optSegmentLength.TabStop = true;
-        optSegmentLength.Text = "Lenght (h:mm:ss)";
+        optSegmentLength.Text = "Length (h:mm:ss)";
         optSegmentLength.UseVisualStyleBackColor = true;
         // 
         // txtSegmentLenght
@@ -365,7 +365,7 @@ partial class Form1
         chkSplitIntoSegments.Name = "chkSplitIntoSegments";
         chkSplitIntoSegments.Size = new Size(162, 25);
         chkSplitIntoSegments.TabIndex = 2;
-        chkSplitIntoSegments.Text = "Split into segments";
+        chkSplitIntoSegments.Text = "Split into Segments";
         chkSplitIntoSegments.UseVisualStyleBackColor = true;
         // 
         // txtOutputFile

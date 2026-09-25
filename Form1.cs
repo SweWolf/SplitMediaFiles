@@ -7,6 +7,9 @@ namespace SplitMediaFiles;
 
 public partial class Form1 : Form
 {
+    // Caption for the app's message boxes (same as the window title)
+    internal const string AppTitle = "Split Media Files";
+
     private static readonly string[] AudioExtensions =
         [".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg", ".opus", ".wma"];
     private static readonly string[] VideoExtensions =
@@ -241,7 +244,7 @@ public partial class Form1 : Form
                     outputFiles.Count == 1
                         ? $"Split completed successfully!\n\nOutput file:\n{outputFiles[0]}"
                         : $"Split completed successfully!\n\n{outputFiles.Count} output files created.",
-                    "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 break;
         }
     }
@@ -290,7 +293,7 @@ public partial class Form1 : Form
         txtNoOfSegments.Enabled = optNumberOfSegments.Checked;
     }
 
-    /// <summary>Only relevant (and visible) once both "Split into segments" and "Scene Detect" are selected.</summary>
+    /// <summary>Only relevant (and visible) once both "Split into Segments" and "Scene Detect" are selected.</summary>
     private void UpdateApproveTimestampsVisibility()
     {
         chkApproveTimestamps.Visible = chkSplitIntoSegments.Checked && radSceneDetect.Checked;
@@ -341,7 +344,7 @@ public partial class Form1 : Form
             "The application PySceneDetect was not found. That application must be installed in order to use this feature. " +
             "It is either missing or not configured correctly in the settings. It can be downloaded from the website scenedetect.com .\n\n" +
             "Do you want to go to that website now?",
-            "Split Media Files", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
+            AppTitle, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
 
         if (result == DialogResult.OK)
         {
@@ -682,13 +685,13 @@ public partial class Form1 : Form
 
         if (string.IsNullOrEmpty(media) || !File.Exists(media))
         {
-            MessageBox.Show("Please select a valid media file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Please select a valid media file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtMediaFile.Focus();
             return;
         }
         if (string.IsNullOrEmpty(outputName))
         {
-            MessageBox.Show("Please specify an output file name.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Please specify an output file name.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
@@ -706,7 +709,7 @@ public partial class Form1 : Form
         // valid placeholder, and only illegal if one is still left over after that.
         if (GetInvalidPathCharError(txtOutputFolder.Text.Trim()) is string folderError)
         {
-            MessageBox.Show(folderError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(folderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFolder.Focus();
             return;
         }
@@ -714,7 +717,7 @@ public partial class Form1 : Form
         {
             if (outputFileName.Contains('?'))
                 nameError += "\n\nOnly the first run of ? (or #) is replaced by the segment number.";
-            MessageBox.Show(nameError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(nameError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
@@ -732,20 +735,20 @@ public partial class Form1 : Form
 
         if (!inputIsAudio && !inputIsVideo)
         {
-            MessageBox.Show($"Unsupported input file type: {inputExt}", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"Unsupported input file type: {inputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtMediaFile.Focus();
             return;
         }
         if (!outputIsAudio && !outputIsVideo)
         {
-            MessageBox.Show($"Unsupported output file type: {outputExt}", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"Unsupported output file type: {outputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
         if (inputIsAudio && outputIsVideo)
         {
             MessageBox.Show("Cannot create a video file from an audio file. Choose an audio output format instead.",
-                "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             cboOutputFileType.Focus();
             return;
         }
@@ -754,14 +757,14 @@ public partial class Form1 : Form
         if (ffmpeg == null)
         {
             MessageBox.Show("FFmpeg not found. Place ffmpeg.exe next to this application or add it to PATH.",
-                "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         TimeSpan totalDuration = GetMediaDuration(ffmpeg, media);
         if (totalDuration <= TimeSpan.Zero)
         {
-            MessageBox.Show("Could not determine the duration of the input file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Could not determine the duration of the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             txtMediaFile.Focus();
             return;
         }
@@ -782,7 +785,7 @@ public partial class Form1 : Form
         if (rangeStart < TimeSpan.Zero) rangeStart = TimeSpan.Zero;
         if (rangeEnd <= rangeStart)
         {
-            MessageBox.Show("The end time must be after the start time.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("The end time must be after the start time.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtInputEnd.Focus();
             return;
         }
@@ -847,7 +850,7 @@ public partial class Form1 : Form
                 if (detected.Count == 0)
                 {
                     string detectFailMessage = string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError;
-                    MessageBox.Show(detectFailMessage, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(detectFailMessage, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     SetStatus(detectFailMessage, StatusLevel.Warning);
                     return;
                 }
@@ -883,7 +886,7 @@ public partial class Form1 : Form
         }
         else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError, out Control? invalidSegmentField))
         {
-            MessageBox.Show(segError, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(segError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             invalidSegmentField?.Focus();
             return;
         }
@@ -903,7 +906,7 @@ public partial class Form1 : Form
         // differently-suffixed files even if the typed name matches the input's.
         if (outputFiles.Any(f => IsSamePath(f, media)))
         {
-            MessageBox.Show("The output file cannot be the same as the input file.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("The output file cannot be the same as the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
@@ -970,7 +973,7 @@ public partial class Form1 : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Split failed: " + ex.Message, "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Split failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("Split failed: " + ex.Message, StatusLevel.Error);
         }
         finally
@@ -1142,7 +1145,7 @@ public partial class Form1 : Form
 
         var answer = MessageBox.Show(
             $"The folder \"{folder}\" does not exist.\n\nDo you want to create it now?",
-            "Split Media Files", MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            AppTitle, MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
 
         if (answer != DialogResult.OK) return false;
 
@@ -1154,7 +1157,7 @@ public partial class Form1 : Form
         catch (Exception ex)
         {
             MessageBox.Show($"Could not create the folder:\n{folder}\n\n{ex.Message}",
-                "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
     }
@@ -1372,6 +1375,33 @@ public partial class Form1 : Form
         return File.Exists(candidate) ? candidate : "ffprobe";
     }
 
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        Button? button = keyData switch
+        {
+            Keys.Control | Keys.O => btnOpenFile,
+            Keys.Control | Keys.Shift | Keys.O => btnOpenFolder,
+            Keys.Control | Keys.E => btnSplit,
+            Keys.Alt | Keys.B => btnBrowseForMediaFile,
+            _ => null
+        };
+
+        if (button != null)
+        {
+            if (button.Enabled) button.PerformClick();
+            return true;
+        }
+
+        if (keyData == Keys.F6)
+        {
+            txtMediaFile.Focus();
+            txtMediaFile.SelectAll();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         bool ffmpegBusy = _ffmpegProcess != null && !_ffmpegProcess.HasExited;
@@ -1381,7 +1411,7 @@ public partial class Form1 : Form
         {
             var result = MessageBox.Show(
                 "A split is in progress. If you close the application, the output file(s) will be deleted.",
-                "Close Application",
+                AppTitle,
                 MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2);
@@ -1425,7 +1455,7 @@ public partial class Form1 : Form
     {
         if (_firstOutputFile == null || !File.Exists(_firstOutputFile))
         {
-            MessageBox.Show("File not found.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("File not found.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         Process.Start(new ProcessStartInfo(_firstOutputFile) { UseShellExecute = true });
@@ -1442,13 +1472,13 @@ public partial class Form1 : Form
         string folder = GetEffectiveOutputFolder(txtMediaFile.Text.Trim());
         if (string.IsNullOrEmpty(folder))
         {
-            MessageBox.Show("No output folder is set.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("No output folder is set.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         if (!Directory.Exists(folder))
         {
             // Just informational - the folder is created (with confirmation) when Split runs, not from here.
-            MessageBox.Show($"The output folder \"{folder}\" does not exist.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show($"The output folder \"{folder}\" does not exist.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -1459,7 +1489,7 @@ public partial class Form1 : Form
     {
         if (_lastLogFile == null || !File.Exists(_lastLogFile))
         {
-            MessageBox.Show("Log file not found.", "Split Media Files", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Log file not found.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         Process.Start(new ProcessStartInfo(_lastLogFile) { UseShellExecute = true });
