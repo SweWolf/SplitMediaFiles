@@ -18,7 +18,7 @@ public partial class CreateShortcutForm : Form
         {
             MessageBox.Show(
                 "Please select at least one location.",
-                "No location selected", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
 
@@ -63,7 +63,7 @@ public partial class CreateShortcutForm : Form
         {
             MessageBox.Show(
                 "Shortcut(s) created successfully:\n\n" + string.Join("\n", created),
-                "Done", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
             DialogResult = DialogResult.OK;
             Close();
         }
