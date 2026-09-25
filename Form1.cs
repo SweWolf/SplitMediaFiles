@@ -919,7 +919,7 @@ public partial class Form1 : Form
                     ? $"The output file already exists:\n{existing[0]}"
                     : $"{existing.Count} of the output files already exist, e.g.:\n{existing[0]}")
                 + "\n\nDo you want to overwrite it?",
-                "File Already Exists", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                AppTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
             if (answer != DialogResult.Yes) return;
         }
@@ -1439,7 +1439,7 @@ public partial class Form1 : Form
     {
         var result = MessageBox.Show(
             "Are you sure you want to cancel the split?",
-            "Cancel Split",
+            AppTitle,
             MessageBoxButtons.OKCancel,
             MessageBoxIcon.Question,
             MessageBoxDefaultButton.Button2);

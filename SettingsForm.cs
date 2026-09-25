@@ -93,7 +93,7 @@ namespace SplitMediaFiles
 
             if (!string.Equals(Path.GetExtension(dlg.FileName), ".wav", StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("Audio file must be of the type WAV.", "Invalid File", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Audio file must be of the type WAV.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -108,7 +108,7 @@ namespace SplitMediaFiles
                 string customPath = txtCustomSoundFile.Text.Trim();
                 if (string.IsNullOrEmpty(customPath) || !string.Equals(Path.GetExtension(customPath), ".wav", StringComparison.OrdinalIgnoreCase))
                 {
-                    MessageBox.Show("Audio file must be of the type WAV.", "Invalid File", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Audio file must be of the type WAV.", Form1.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
             }
