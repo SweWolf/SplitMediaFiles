@@ -64,6 +64,15 @@ public partial class Form1 : Form
     private string? _tempNewFolder;
     private bool _finishing;
 
+    // Command-line mode (-ss and/or -to given): the trim runs on its own with "Overwrite Existing
+    // File", no message boxes, and the app closes with one of these exit codes when done.
+    private const int ExitSuccess = 0;
+    private const int ExitFailed = -1;
+    private const int ExitCanceled = -2;
+    private bool _automated;
+    private int _lastResult = ExitFailed;
+    private string? _pendingStartError;
+
     // Once a split has actually been started this session, stop auto-picking a default Output
     // File Type for unsupported input extensions (e.g. .rm/.rmvb) - respect whatever the user
     // already has selected instead.
@@ -177,17 +186,137 @@ public partial class Form1 : Form
 
         WireSelectAllOnFocus(this);
 
-        // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry).
-        string[] args = Environment.GetCommandLineArgs();
-        if (args.Length > 1 && File.Exists(args[1]))
+        // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry), or
+        // with FFmpeg-style options to trim the file in place - see ParseCommandLine.
+        string[] args = Environment.GetCommandLineArgs().Skip(1).ToArray();
+        var cmd = ParseCommandLine(args);
+        if (cmd.Start != null || cmd.End != null)
         {
-            txtMediaFile.Text = args[1];
+            _automated = true;
+            _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
+            if (_pendingStartError == null)
+            {
+                txtMediaFile.Text = cmd.Media!;
+                chkTrimToRange.Checked = true;
+                txtInputStart.Text = cmd.Start ?? "";
+                txtInputEnd.Text = cmd.End ?? "";
+                chkOverwriteExistingFile.Checked = true;
+            }
+
+            // Nothing can be changed while it runs; only Cancel stays available.
+            menuStrip.Enabled = false;
+            grpInput.Enabled = false;
+            groupBox2.Enabled = false;
+            btnSplit.Enabled = false;
+            btnClear.Enabled = false;
+        }
+        else if (cmd.Media != null && File.Exists(cmd.Media))
+        {
+            txtMediaFile.Text = cmd.Media;
             UpdateMediaLength();
         }
 
         // Check for updates in the background - does not block startup.
-        if (AppSettings.CheckForUpdatesOnStartup == "Yes")
+        if (!_automated && AppSettings.CheckForUpdatesOnStartup == "Yes")
             _ = CheckForUpdatesAsync();
+    }
+
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (!_automated) return;
+
+        if (_pendingStartError != null)
+            Report(_pendingStartError);
+        else
+            await StartSplitAsync();
+
+        if (!IsDisposed) Close();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+        if (_automated) Environment.ExitCode = _lastResult;
+    }
+
+    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? Error);
+
+    /// <summary>
+    /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>.
+    /// Times use the same formats as the Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%).
+    /// </summary>
+    private static CommandLineOptions ParseCommandLine(string[] args)
+    {
+        string? media = null, start = null, end = null, error = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            string a = args[i];
+            switch (a.ToLowerInvariant())
+            {
+                case "-i":
+                case "-ss":
+                case "-to":
+                    if (i + 1 >= args.Length)
+                    {
+                        error ??= $"The option {a} needs a value.";
+                        break;
+                    }
+                    string value = args[++i];
+                    if (a.Equals("-i", StringComparison.OrdinalIgnoreCase)) media = value;
+                    else if (a.Equals("-ss", StringComparison.OrdinalIgnoreCase)) start = value;
+                    else end = value;
+                    break;
+                default:
+                    if (!a.StartsWith('-') && media == null) media = a;
+                    else error ??= $"Unknown argument: {a}";
+                    break;
+            }
+        }
+        return new CommandLineOptions(media, start, end, error);
+    }
+
+    /// <summary>Checks the arguments up front (the normal flow silently ignores an unparsable time).</summary>
+    private static string? ValidateCommandLine(CommandLineOptions cmd)
+    {
+        if (string.IsNullOrEmpty(cmd.Media) || !File.Exists(cmd.Media))
+            return "Please specify an existing media file with -i.";
+
+        // A percentage needs the real length, so any length will do for the syntax check here.
+        var dummy = TimeSpan.FromHours(1);
+        if (cmd.Start != null && !TryParseRangeValue(cmd.Start, dummy, out _))
+            return $"Invalid start time (-ss): {cmd.Start}";
+        if (cmd.End != null && !TryParseRangeValue(cmd.End, dummy, out _))
+            return $"Invalid end time (-to): {cmd.End}";
+        return null;
+    }
+
+    /// <summary>
+    /// Message box, except in command-line mode where nobody is there to click it: the text goes to
+    /// Logs\command-line.log instead and the answer is "Cancel" (never "Yes"/"OK" to a question).
+    /// </summary>
+    private DialogResult ShowMessage(string text, string caption, MessageBoxButtons buttons,
+        MessageBoxIcon icon, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.Button1)
+    {
+        if (!_automated) return MessageBox.Show(text, caption, buttons, icon, defaultButton);
+
+        Report(text);
+        return DialogResult.Cancel;
+    }
+
+    private void Report(string text)
+    {
+        SetStatus(text, StatusLevel.Error);
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "SweWolfSoftware", "SplitMediaFiles", "Logs");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "command-line.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {Environment.CommandLine}{Environment.NewLine}    {text.Replace("\n", " ").Trim()}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     private async Task CheckForUpdatesAsync()
@@ -705,8 +834,11 @@ public partial class Form1 : Form
         _hasStartedASplit = false;
     }
 
-    private async void btnSplit_Click(object sender, EventArgs e)
+    private async void btnSplit_Click(object sender, EventArgs e) => await StartSplitAsync();
+
+    private async Task StartSplitAsync()
     {
+        _lastResult = ExitFailed;
         SetStatus("");
 
         string media = txtMediaFile.Text.Trim();
@@ -714,14 +846,14 @@ public partial class Form1 : Form
 
         if (string.IsNullOrEmpty(media) || !File.Exists(media))
         {
-            MessageBox.Show("Please select a valid media file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage("Please select a valid media file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtMediaFile.Focus();
             return;
         }
         bool overwrite = chkOverwriteExistingFile.Checked;
         if (!overwrite && string.IsNullOrEmpty(outputName))
         {
-            MessageBox.Show("Please specify an output file name.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage("Please specify an output file name.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
@@ -734,7 +866,7 @@ public partial class Form1 : Form
             string mediaExt = Path.GetExtension(media);
             if (InputOnlyVideoExtensions.Contains(mediaExt.ToLowerInvariant()))
             {
-                MessageBox.Show(
+                ShowMessage(
                     $"Files of the type {mediaExt} can be read but not written, so this file cannot be overwritten." +
                     "\n\nUncheck \"Overwrite Existing File\" and choose an output file type instead.",
                     AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -745,7 +877,7 @@ public partial class Form1 : Form
             // Resolve the folder for the original now, so a bad setting is reported before a long conversion.
             if (!TryResolveOldFolder(media, out string resolvedOldFolder, out string oldFolderError))
             {
-                MessageBox.Show(oldFolderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage(oldFolderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             oldFolder = resolvedOldFolder;
@@ -768,7 +900,7 @@ public partial class Form1 : Form
             // valid placeholder, and only illegal if one is still left over after that.
             if (GetInvalidPathCharError(txtOutputFolder.Text.Trim()) is string folderError)
             {
-                MessageBox.Show(folderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage(folderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtOutputFolder.Focus();
                 return;
             }
@@ -776,7 +908,7 @@ public partial class Form1 : Form
             {
                 if (outputFileName.Contains('?'))
                     nameError += "\n\nOnly the first run of ? (or #) is replaced by the segment number.";
-                MessageBox.Show(nameError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage(nameError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtOutputFile.Focus();
                 return;
             }
@@ -795,19 +927,19 @@ public partial class Form1 : Form
 
         if (!inputIsAudio && !inputIsVideo)
         {
-            MessageBox.Show($"Unsupported input file type: {inputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage($"Unsupported input file type: {inputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtMediaFile.Focus();
             return;
         }
         if (!outputIsAudio && !outputIsVideo)
         {
-            MessageBox.Show($"Unsupported output file type: {outputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage($"Unsupported output file type: {outputExt}", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
         if (inputIsAudio && outputIsVideo)
         {
-            MessageBox.Show("Cannot create a video file from an audio file. Choose an audio output format instead.",
+            ShowMessage("Cannot create a video file from an audio file. Choose an audio output format instead.",
                 AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             cboOutputFileType.Focus();
             return;
@@ -816,7 +948,7 @@ public partial class Form1 : Form
         string? ffmpeg = FindFFmpeg();
         if (ffmpeg == null)
         {
-            MessageBox.Show("FFmpeg not found. Place ffmpeg.exe next to this application or add it to PATH.",
+            ShowMessage("FFmpeg not found. Place ffmpeg.exe next to this application or add it to PATH.",
                 AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -824,7 +956,7 @@ public partial class Form1 : Form
         TimeSpan totalDuration = GetMediaDuration(ffmpeg, media);
         if (totalDuration <= TimeSpan.Zero)
         {
-            MessageBox.Show("Could not determine the duration of the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ShowMessage("Could not determine the duration of the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             txtMediaFile.Focus();
             return;
         }
@@ -845,7 +977,7 @@ public partial class Form1 : Form
         if (rangeStart < TimeSpan.Zero) rangeStart = TimeSpan.Zero;
         if (rangeEnd <= rangeStart)
         {
-            MessageBox.Show("The end time must be after the start time.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage("The end time must be after the start time.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtInputEnd.Focus();
             return;
         }
@@ -910,7 +1042,7 @@ public partial class Form1 : Form
                 if (detected.Count == 0)
                 {
                     string detectFailMessage = string.IsNullOrEmpty(detectError) ? "No scenes were detected." : detectError;
-                    MessageBox.Show(detectFailMessage, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ShowMessage(detectFailMessage, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     SetStatus(detectFailMessage, StatusLevel.Warning);
                     return;
                 }
@@ -946,7 +1078,7 @@ public partial class Form1 : Form
         }
         else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError, out Control? invalidSegmentField))
         {
-            MessageBox.Show(segError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage(segError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             invalidSegmentField?.Focus();
             return;
         }
@@ -978,7 +1110,7 @@ public partial class Form1 : Form
         // differently-suffixed files even if the typed name matches the input's.
         if (!overwrite && outputFiles.Any(f => IsSamePath(f, media)))
         {
-            MessageBox.Show("The output file cannot be the same as the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            ShowMessage("The output file cannot be the same as the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
@@ -986,7 +1118,7 @@ public partial class Form1 : Form
         var existing = overwrite ? [] : outputFiles.Where(File.Exists).ToList();
         if (existing.Count > 0)
         {
-            var answer = MessageBox.Show(
+            var answer = ShowMessage(
                 (existing.Count == 1
                     ? $"The output file already exists:\n{existing[0]}"
                     : $"{existing.Count} of the output files already exist, e.g.:\n{existing[0]}")
@@ -1004,7 +1136,7 @@ public partial class Form1 : Form
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Could not create the folder:\n{newFolder}\n\n{ex.Message}",
+                ShowMessage($"Could not create the folder:\n{newFolder}\n\n{ex.Message}",
                     AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -1064,7 +1196,7 @@ public partial class Form1 : Form
                 {
                     // The original is back in place (or its new location is in the message), and the
                     // finished new file is kept in the "_new" folder.
-                    MessageBox.Show($"The original file could not be replaced:\n{ex.Message}\n\nThe new file was left here:\n{newFile}",
+                    ShowMessage($"The original file could not be replaced:\n{ex.Message}\n\nThe new file was left here:\n{newFile}",
                         AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     SetStatus("The original file could not be replaced: " + ex.Message, StatusLevel.Error);
                     progressBar.Value = 0;
@@ -1082,10 +1214,12 @@ public partial class Form1 : Form
             progressBar.Value = progressBar.Maximum;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
             SetStatus(statusDone, StatusLevel.Success);
-            NotifySplitFinished(outputFiles);
+            _lastResult = ExitSuccess;
+            if (!_automated) NotifySplitFinished(outputFiles);
         }
         catch (OperationCanceledException)
         {
+            _lastResult = ExitCanceled;
             if (overwrite) DiscardNewFile(outputFiles[0], newFolder);
             progressBar.Value = 0;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
@@ -1094,7 +1228,7 @@ public partial class Form1 : Form
         catch (Exception ex)
         {
             if (overwrite) DiscardNewFile(outputFiles[0], newFolder);
-            MessageBox.Show("Split failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ShowMessage("Split failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("Split failed: " + ex.Message, StatusLevel.Error);
         }
         finally
@@ -1712,6 +1846,7 @@ public partial class Form1 : Form
             }
 
             _cancelRequested = true;
+            _lastResult = ExitCanceled;
             try { _ffmpegProcess?.Kill(entireProcessTree: true); } catch { }
             try { _scenedetectProcess?.Kill(entireProcessTree: true); } catch { }
 
