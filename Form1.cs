@@ -58,6 +58,12 @@ public partial class Form1 : Form
     private string? _firstOutputFile;
     private List<string> _currentOutputFiles = [];
 
+    // "Overwrite Existing File": the new file is made in a "_new" folder next to the original, and
+    // _finishing is true while the original is being swapped for it. That step must never be
+    // interrupted (Cancel or closing the window), or the original could end up missing.
+    private string? _tempNewFolder;
+    private bool _finishing;
+
     // Once a split has actually been started this session, stop auto-picking a default Output
     // File Type for unsupported input extensions (e.g. .rm/.rmvb) - respect whatever the user
     // already has selected instead.
@@ -98,6 +104,9 @@ public partial class Form1 : Form
         toolTip.SetToolTip(chkTrimToRange,
             "Unchecked: use the complete file.\n" +
             "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.");
+        toolTip.SetToolTip(chkOverwriteExistingFile,
+            "Replaces output files that already exist.\n" +
+            "Unchecked: an existing file is never overwritten.");
         toolTip.SetToolTip(btnSplit,
             "Starts converting/splitting/trimming the media file, depending on the options selected above.");
 
@@ -131,6 +140,7 @@ public partial class Form1 : Form
 
         chkTrimToRange.CheckedChanged += ChkTrimToRange_CheckedChanged;
         chkSplitIntoSegments.CheckedChanged += ChkSplitIntoSegments_CheckedChanged;
+        chkOverwriteExistingFile.CheckedChanged += (_, _) => UpdateOutputTargetControls();
         optSegmentLength.CheckedChanged += (_, _) =>
         {
             if (optSegmentLength.Checked) _lastValidSegmentModeRadio = optSegmentLength;
@@ -285,6 +295,24 @@ public partial class Form1 : Form
         txtNoOfSegments.Visible = show;
         if (show) UpdateSegmentModeControls();
         UpdateApproveTimestampsVisibility();
+
+        // Overwriting the input file makes no sense for several output files.
+        if (show) chkOverwriteExistingFile.Checked = false;
+        chkOverwriteExistingFile.Visible = !show;
+    }
+
+    /// <summary>When the existing file is overwritten, the output folder, file type and file name are not used.</summary>
+    private void UpdateOutputTargetControls()
+    {
+        bool show = !chkOverwriteExistingFile.Checked;
+        label2.Visible = show;
+        txtOutputFolder.Visible = show;
+        btnBrowseOutputFolder.Visible = show;
+        label4.Visible = show;
+        cboOutputFileType.Visible = show;
+        label3.Visible = show;
+        txtOutputFile.Visible = show;
+        btnBrowseForOutputFile.Visible = show;
     }
 
     private void UpdateSegmentModeControls()
@@ -658,6 +686,7 @@ public partial class Form1 : Form
         txtSegmentLenght.Text = "";
         txtNoOfSegments.Text = "";
         chkApproveTimestamps.Checked = false;
+        chkOverwriteExistingFile.Checked = false;
 
         txtOutputFolder.Text = AppSettings.DefaultOutputFolder;
         txtOutputFile.Text = "";
@@ -689,42 +718,73 @@ public partial class Form1 : Form
             txtMediaFile.Focus();
             return;
         }
-        if (string.IsNullOrEmpty(outputName))
+        bool overwrite = chkOverwriteExistingFile.Checked;
+        if (!overwrite && string.IsNullOrEmpty(outputName))
         {
             MessageBox.Show("Please specify an output file name.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
 
-        // A manually-typed extension in the name wins over the Output File Type combo - unless
-        // that "extension" is actually just the ?/# placeholder run (e.g. "The.Faculty.??"),
-        // which isn't a real extension and should get the combo's extension appended after it.
-        string outputFileName = (Path.HasExtension(outputName) && !HasPlaceholderOnlyExtension(outputName))
-            ? outputName
-            : outputName + ((cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? AudioExtensions[0]);
-        string output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
-
-        // Illegal characters make FFmpeg fail with a cryptic exit code, so catch them here. The name
-        // is checked with its ?/# placeholder run already replaced by a segment number: "?" is a
-        // valid placeholder, and only illegal if one is still left over after that.
-        if (GetInvalidPathCharError(txtOutputFolder.Text.Trim()) is string folderError)
+        string output;
+        string? oldFolder = null;
+        if (overwrite)
         {
-            MessageBox.Show(folderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            txtOutputFolder.Focus();
-            return;
-        }
-        if (GetInvalidPathCharError(BuildSegmentFileName(outputFileName, 1, 1)) is string nameError)
-        {
-            if (outputFileName.Contains('?'))
-                nameError += "\n\nOnly the first run of ? (or #) is replaced by the segment number.";
-            MessageBox.Show(nameError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            txtOutputFile.Focus();
-            return;
-        }
+            // The new file has the same type as the original, so it has to be a type FFmpeg can write.
+            string mediaExt = Path.GetExtension(media);
+            if (InputOnlyVideoExtensions.Contains(mediaExt.ToLowerInvariant()))
+            {
+                MessageBox.Show(
+                    $"Files of the type {mediaExt} can be read but not written, so this file cannot be overwritten." +
+                    "\n\nUncheck \"Overwrite Existing File\" and choose an output file type instead.",
+                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                chkOverwriteExistingFile.Focus();
+                return;
+            }
 
-        // Ask about creating a missing output folder up front, before any of the (potentially
-        // slow - ffmpeg duration probe, scene detection) work below runs for nothing if declined.
-        if (!EnsureOutputFolderExists(output)) return;
+            // Resolve the folder for the original now, so a bad setting is reported before a long conversion.
+            if (!TryResolveOldFolder(media, out string resolvedOldFolder, out string oldFolderError))
+            {
+                MessageBox.Show(oldFolderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            oldFolder = resolvedOldFolder;
+
+            // Provisional: replaced by the file in the "_new" folder when the output files are built below.
+            output = media;
+        }
+        else
+        {
+            // A manually-typed extension in the name wins over the Output File Type combo - unless
+            // that "extension" is actually just the ?/# placeholder run (e.g. "The.Faculty.??"),
+            // which isn't a real extension and should get the combo's extension appended after it.
+            string outputFileName = (Path.HasExtension(outputName) && !HasPlaceholderOnlyExtension(outputName))
+                ? outputName
+                : outputName + ((cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? AudioExtensions[0]);
+            output = Path.Combine(GetEffectiveOutputFolder(media), outputFileName);
+
+            // Illegal characters make FFmpeg fail with a cryptic exit code, so catch them here. The name
+            // is checked with its ?/# placeholder run already replaced by a segment number: "?" is a
+            // valid placeholder, and only illegal if one is still left over after that.
+            if (GetInvalidPathCharError(txtOutputFolder.Text.Trim()) is string folderError)
+            {
+                MessageBox.Show(folderError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtOutputFolder.Focus();
+                return;
+            }
+            if (GetInvalidPathCharError(BuildSegmentFileName(outputFileName, 1, 1)) is string nameError)
+            {
+                if (outputFileName.Contains('?'))
+                    nameError += "\n\nOnly the first run of ? (or #) is replaced by the segment number.";
+                MessageBox.Show(nameError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtOutputFile.Focus();
+                return;
+            }
+
+            // Ask about creating a missing output folder up front, before any of the (potentially
+            // slow - ffmpeg duration probe, scene detection) work below runs for nothing if declined.
+            if (!EnsureOutputFolderExists(output)) return;
+        }
 
         string inputExt = Path.GetExtension(media).ToLowerInvariant();
         string outputExt = Path.GetExtension(output).ToLowerInvariant();
@@ -892,26 +952,38 @@ public partial class Form1 : Form
         }
 
         bool extractAudioOnly = !outputIsVideo;
-        string codecArgs = GetCodecArgs(outputExt, outputIsVideo);
+        string codecArgs = GetCodecArgs(outputExt, outputIsVideo, ffmpeg, media);
 
         // Always run the name through placeholder substitution, even for a single output file -
         // otherwise a literal "?" left in the path reaches FFmpeg (illegal on Windows, fails
         // outright) and a literal "#" would silently produce a weirdly-named file.
-        var outputFiles = Enumerable.Range(1, segments.Count)
-            .Select(i => BuildSegmentFileName(output, i, segments.Count))
-            .ToList();
+        string? newFolder = null;
+        List<string> outputFiles;
+        if (overwrite)
+        {
+            // Same name as the original, in a "_new" folder next to it (so the final move is just a
+            // rename). Never reuse a file that is already there: it may not be ours.
+            newFolder = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(media))!, "_new");
+            outputFiles = [GetUniquePath(Path.Combine(newFolder, Path.GetFileName(media)))];
+        }
+        else
+        {
+            outputFiles = Enumerable.Range(1, segments.Count)
+                .Select(i => BuildSegmentFileName(output, i, segments.Count))
+                .ToList();
+        }
 
         // Checked against the final, fully-built names (not just the base "output" path) so this
         // only fires on a real collision - e.g. Split into segments would normally produce
         // differently-suffixed files even if the typed name matches the input's.
-        if (outputFiles.Any(f => IsSamePath(f, media)))
+        if (!overwrite && outputFiles.Any(f => IsSamePath(f, media)))
         {
             MessageBox.Show("The output file cannot be the same as the input file.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtOutputFile.Focus();
             return;
         }
 
-        var existing = outputFiles.Where(File.Exists).ToList();
+        var existing = overwrite ? [] : outputFiles.Where(File.Exists).ToList();
         if (existing.Count > 0)
         {
             var answer = MessageBox.Show(
@@ -922,6 +994,21 @@ public partial class Form1 : Form
                 AppTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
             if (answer != DialogResult.Yes) return;
+        }
+
+        if (newFolder != null)
+        {
+            try
+            {
+                Directory.CreateDirectory(newFolder);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not create the folder:\n{newFolder}\n\n{ex.Message}",
+                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            _tempNewFolder = newFolder;
         }
 
         _hasStartedASplit = true;
@@ -958,26 +1045,62 @@ public partial class Form1 : Form
         {
             await RunSplitAsync(ffmpeg, jobs, _lastLogFile, header);
 
+            string statusDone = "Done";
+            if (overwrite)
+            {
+                // Point of no return: from here the original is moved out of the way, so Cancel is
+                // disabled (and ignored) until the new file is in place.
+                _finishing = true;
+                btnCancel.Enabled = false;
+                SetStatus("Replacing the original file...", StatusLevel.InProgress);
+
+                string newFile = outputFiles[0];
+                try
+                {
+                    string oldPath = await Task.Run(() => ReplaceOriginalFile(media, newFile, oldFolder!));
+                    statusDone = $"Done. The original file was moved to {oldPath}";
+                }
+                catch (Exception ex)
+                {
+                    // The original is back in place (or its new location is in the message), and the
+                    // finished new file is kept in the "_new" folder.
+                    MessageBox.Show($"The original file could not be replaced:\n{ex.Message}\n\nThe new file was left here:\n{newFile}",
+                        AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    SetStatus("The original file could not be replaced: " + ex.Message, StatusLevel.Error);
+                    progressBar.Value = 0;
+                    lblEstimatedRemaining.Text = "Estimated remaining time: —";
+                    return;
+                }
+
+                RemoveFolderIfEmpty(newFolder);
+                outputFiles = [media];
+                _currentOutputFiles = outputFiles;
+            }
+
             _firstOutputFile = outputFiles[0];
             btnOpenFile.Enabled = File.Exists(_firstOutputFile);
             progressBar.Value = progressBar.Maximum;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
-            SetStatus("Done", StatusLevel.Success);
+            SetStatus(statusDone, StatusLevel.Success);
             NotifySplitFinished(outputFiles);
         }
         catch (OperationCanceledException)
         {
+            if (overwrite) DiscardNewFile(outputFiles[0], newFolder);
             progressBar.Value = 0;
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
             SetStatus("Cancelled.");
         }
         catch (Exception ex)
         {
+            if (overwrite) DiscardNewFile(outputFiles[0], newFolder);
             MessageBox.Show("Split failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("Split failed: " + ex.Message, StatusLevel.Error);
         }
         finally
         {
+            _finishing = false;
+            _tempNewFolder = null;
             btnSplit.Enabled = true;
             btnClear.Enabled = true;
             btnCancel.Enabled = false;
@@ -1163,6 +1286,108 @@ public partial class Form1 : Form
     }
 
     /// <summary>
+    /// Works out the folder for the original file when overwriting: the "Folder for the Original
+    /// File" setting (blank = "_old"), with environment variables like %USERPROFILE% expanded. A
+    /// relative name is a subfolder of the media file's own folder.
+    /// </summary>
+    private static bool TryResolveOldFolder(string media, out string folder, out string error)
+    {
+        folder = "";
+        error = "";
+
+        string setting = AppSettings.OldFolder.Trim();
+        if (setting.Length == 0) setting = "_old";
+
+        string expanded = Environment.ExpandEnvironmentVariables(setting);
+        Match unknown = Regex.Match(expanded, "%[^%\\\\/]+%");
+        if (unknown.Success)
+        {
+            error = $"The folder for the original file contains an unknown variable: {unknown.Value}\n\nChange it in Tools > Settings.";
+            return false;
+        }
+        if (GetInvalidPathCharError(expanded) is string charError)
+        {
+            error = $"The folder for the original file is not valid.\n\n{charError}\n\nChange it in Tools > Settings.";
+            return false;
+        }
+
+        try
+        {
+            folder = Path.GetFullPath(Path.IsPathRooted(expanded)
+                ? expanded
+                : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(media))!, expanded));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"The folder for the original file is not valid.\n\n{ex.Message}\n\nChange it in Tools > Settings.";
+            return false;
+        }
+    }
+
+    /// <summary>"C:\x\a.mp3" -&gt; the same path if free, otherwise "C:\x\a (2).mp3", "a (3).mp3", ... Never picks an existing file.</summary>
+    private static string GetUniquePath(string path)
+    {
+        if (!File.Exists(path) && !Directory.Exists(path)) return path;
+
+        string dir = Path.GetDirectoryName(path) ?? "";
+        string name = Path.GetFileNameWithoutExtension(path);
+        string ext = Path.GetExtension(path);
+        for (int n = 2; ; n++)
+        {
+            string candidate = Path.Combine(dir, $"{name} ({n}){ext}");
+            if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
+        }
+    }
+
+    /// <summary>
+    /// Swaps the original for the new file: the original goes to <paramref name="oldFolder"/> (created
+    /// if needed, never overwriting anything there), then the new file takes its place. If the second
+    /// step fails, the original is moved back. Returns where the original ended up.
+    /// </summary>
+    private static string ReplaceOriginalFile(string media, string newFile, string oldFolder)
+    {
+        Directory.CreateDirectory(oldFolder);
+        string oldPath = GetUniquePath(Path.Combine(oldFolder, Path.GetFileName(media)));
+
+        File.Move(media, oldPath);
+        try
+        {
+            File.Move(newFile, media);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                File.Move(oldPath, media);
+            }
+            catch (Exception backEx)
+            {
+                throw new IOException($"{ex.Message}\n\nThe original file could not be moved back either ({backEx.Message}). It is here:\n{oldPath}");
+            }
+            throw;
+        }
+        return oldPath;
+    }
+
+    /// <summary>Deletes the unfinished new file and removes its "_new" folder if nothing else is in it.</summary>
+    private static void DiscardNewFile(string newFile, string? newFolder)
+    {
+        try { if (File.Exists(newFile)) File.Delete(newFile); } catch { }
+        RemoveFolderIfEmpty(newFolder);
+    }
+
+    private static void RemoveFolderIfEmpty(string? folder)
+    {
+        try
+        {
+            if (folder != null && Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+                Directory.Delete(folder);
+        }
+        catch { }
+    }
+
+    /// <summary>
     /// "Output.mp3" -&gt; "Output - part1.mp3" (only when there's more than one output file - a lone
     /// output with no placeholder keeps the exact typed name). "Output??.mp3" -&gt; "Output01.mp3"
     /// ("?" wins over "#"; the run's length sets the zero-padded width exactly - it does NOT widen
@@ -1198,8 +1423,63 @@ public partial class Form1 : Form
         return name[..start] + numberStr + name[end..];
     }
 
-    private static string GetCodecArgs(string outputExt, bool hasVideoOutput)
+    /// <summary>
+    /// Picks the PCM codec for WAV output so the source's bit depth is kept (24-bit FLAC/WAV must
+    /// not be reduced to 16-bit). Falls back to 16-bit when the source can't be probed.
+    /// </summary>
+    private static string GetWavPcmCodec(string ffmpeg, string mediaPath)
     {
+        try
+        {
+            var psi = new ProcessStartInfo(DeriveFfprobePath(ffmpeg),
+                $"-v error -select_streams a:0 -show_entries stream=codec_name,sample_fmt,bits_per_raw_sample -of default=noprint_wrappers=1 \"{FfmpegPath(mediaPath)}\"")
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var proc = Process.Start(psi);
+            if (proc == null) return "pcm_s16le";
+            string text = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit();
+
+            string Value(string key) => text.Split('\n')
+                .Select(l => l.Trim())
+                .Where(l => l.StartsWith(key + "=", StringComparison.Ordinal))
+                .Select(l => l[(key.Length + 1)..])
+                .FirstOrDefault() ?? "";
+
+            string codec = Value("codec_name");
+            string sampleFmt = Value("sample_fmt");
+            int.TryParse(Value("bits_per_raw_sample"), out int rawBits); // "N/A" -> 0
+
+            if (codec is "pcm_f32le" or "pcm_f32be" || sampleFmt is "flt" or "fltp") return "pcm_f32le";
+            if (codec is "pcm_f64le" or "pcm_f64be" || sampleFmt is "dbl" or "dblp") return "pcm_f64le";
+            if (codec == "pcm_u8" || sampleFmt is "u8" or "u8p") return "pcm_u8";
+
+            int bits = rawBits > 0 ? rawBits : sampleFmt is "s32" or "s32p" ? 32 : 16;
+            return bits > 24 ? "pcm_s32le" : bits > 16 ? "pcm_s24le" : "pcm_s16le";
+        }
+        catch { return "pcm_s16le"; }
+    }
+
+    /// <summary>
+    /// Lossy audio settings for the chosen output type. Quality vs Smaller File Size comes from
+    /// Tools > Settings (AppSettings.OptimizeAudioFor); WAV and FLAC are lossless and unaffected.
+    /// </summary>
+    private static string GetLossyAudioArgs(string codec, bool smaller) => codec switch
+    {
+        "libmp3lame" => smaller ? "-c:a libmp3lame -b:a 192k" : "-c:a libmp3lame -q:a 0", // V0, about 245 kbit/s
+        "libvorbis" => smaller ? "-c:a libvorbis -q:a 4" : "-c:a libvorbis -q:a 7",     // about 128 / 224 kbit/s
+        "libopus" => smaller ? "-c:a libopus -b:a 96k" : "-c:a libopus -b:a 192k",
+        "wmav2" => smaller ? "-c:a wmav2 -b:a 128k" : "-c:a wmav2 -b:a 320k",
+        _ => smaller ? "-c:a aac -b:a 192k" : "-c:a aac -b:a 384k",
+    };
+
+    private static string GetCodecArgs(string outputExt, bool hasVideoOutput, string ffmpeg, string mediaPath)
+    {
+        bool smaller = AppSettings.OptimizeAudioFor == "Smaller File Size";
+
         if (hasVideoOutput)
         {
             string videoCodec = outputExt switch
@@ -1211,23 +1491,24 @@ public partial class Form1 : Form
             };
             string audioCodec = outputExt switch
             {
-                ".webm" => "-c:a libopus",
-                ".wmv" => "-c:a wmav2",
-                ".avi" => "-c:a libmp3lame",
-                _ => "-c:a aac -b:a 192k",
+                ".webm" => GetLossyAudioArgs("libopus", smaller),
+                ".wmv" => GetLossyAudioArgs("wmav2", smaller),
+                // Constant bitrate: VBR MP3 in AVI can drift out of sync with the video.
+                ".avi" => smaller ? "-c:a libmp3lame -b:a 192k" : "-c:a libmp3lame -b:a 320k",
+                _ => GetLossyAudioArgs("aac", smaller),
             };
             return $"{videoCodec} {audioCodec}";
         }
 
         return outputExt switch
         {
-            ".mp3" => "-c:a libmp3lame -b:a 192k",
-            ".wav" => "-c:a pcm_s16le",
+            ".mp3" => GetLossyAudioArgs("libmp3lame", smaller),
+            ".wav" => "-c:a " + GetWavPcmCodec(ffmpeg, mediaPath),
             ".flac" => "-c:a flac",
-            ".ogg" => "-c:a libvorbis",
-            ".opus" => "-c:a libopus",
-            ".wma" => "-c:a wmav2",
-            _ => "-c:a aac -b:a 192k", // .aac .m4a
+            ".ogg" => GetLossyAudioArgs("libvorbis", smaller),
+            ".opus" => GetLossyAudioArgs("libopus", smaller),
+            ".wma" => GetLossyAudioArgs("wmav2", smaller),
+            _ => GetLossyAudioArgs("aac", smaller), // .aac .m4a
         };
     }
 
@@ -1404,6 +1685,14 @@ public partial class Form1 : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        if (_finishing)
+        {
+            MessageBox.Show("The original file is being replaced. Please wait a moment.",
+                AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            e.Cancel = true;
+            return;
+        }
+
         bool ffmpegBusy = _ffmpegProcess != null && !_ffmpegProcess.HasExited;
         bool scenedetectBusy = _scenedetectProcess != null && !_scenedetectProcess.HasExited;
 
@@ -1430,6 +1719,7 @@ public partial class Form1 : Form
             {
                 try { if (File.Exists(f)) File.Delete(f); } catch { }
             }
+            RemoveFolderIfEmpty(_tempNewFolder);
         }
 
         base.OnFormClosing(e);
@@ -1437,6 +1727,8 @@ public partial class Form1 : Form
 
     private void BtnCancel_Click(object? sender, EventArgs e)
     {
+        if (_finishing) return;
+
         var result = MessageBox.Show(
             "Are you sure you want to cancel the split?",
             AppTitle,
@@ -1444,7 +1736,8 @@ public partial class Form1 : Form
             MessageBoxIcon.Question,
             MessageBoxDefaultButton.Button2);
 
-        if (result != DialogResult.OK) return;
+        // The conversion may have finished while the question was open: too late to cancel then.
+        if (result != DialogResult.OK || _finishing) return;
 
         _cancelRequested = true;
         try { _ffmpegProcess?.Kill(entireProcessTree: true); } catch { }

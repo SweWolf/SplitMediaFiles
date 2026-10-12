@@ -91,6 +91,47 @@ namespace SplitMediaFiles
         }
 
         // -------------------------------------------------------------------------
+        // Folder for the original file when "Overwrite Existing File" is used: "" (default,
+        // meaning a "_old" subfolder next to the media file). A relative name is a subfolder of the
+        // media file's folder; a full path may contain environment variables, e.g. %USERPROFILE%.
+        // -------------------------------------------------------------------------
+
+        private static readonly string OldFolderFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "old-folder.txt");
+
+        private static string? _cachedOldFolder;
+
+        public static string OldFolder
+        {
+            get
+            {
+                if (_cachedOldFolder != null) return _cachedOldFolder;
+                try
+                {
+                    if (File.Exists(OldFolderFile))
+                    {
+                        _cachedOldFolder = File.ReadAllText(OldFolderFile, System.Text.Encoding.UTF8).Trim();
+                        return _cachedOldFolder;
+                    }
+                }
+                catch { }
+                _cachedOldFolder = "";
+                return _cachedOldFolder;
+            }
+            set
+            {
+                _cachedOldFolder = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(OldFolderFile)!);
+                    File.WriteAllText(OldFolderFile, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
+
+        // -------------------------------------------------------------------------
         // PySceneDetect executable path override: "" (default, meaning "auto-detect" -
         // app folder, then PATH, then a common install location)
         // -------------------------------------------------------------------------
@@ -170,6 +211,51 @@ namespace SplitMediaFiles
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(ActionWhenSplitFinishedFile)!);
                     File.WriteAllText(ActionWhenSplitFinishedFile, value, System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // Optimize audio for: "Quality" (default) | "Smaller File Size". Picks the bitrate or
+        // quality level of lossy audio output (MP3, AAC/M4A, OGG, Opus, WMA and the audio track of
+        // video output). WAV and FLAC are lossless and not affected.
+        // -------------------------------------------------------------------------
+
+        private static readonly string OptimizeAudioForFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "optimize-audio-for.txt");
+
+        private static string? _cachedOptimizeAudioFor;
+
+        public static string OptimizeAudioFor
+        {
+            get
+            {
+                if (_cachedOptimizeAudioFor != null) return _cachedOptimizeAudioFor;
+                try
+                {
+                    if (File.Exists(OptimizeAudioForFile))
+                    {
+                        string v = File.ReadAllText(OptimizeAudioForFile, System.Text.Encoding.UTF8).Trim();
+                        if (v == "Quality" || v == "Smaller File Size")
+                        {
+                            _cachedOptimizeAudioFor = v;
+                            return v;
+                        }
+                    }
+                }
+                catch { }
+                _cachedOptimizeAudioFor = "Quality";
+                return _cachedOptimizeAudioFor;
+            }
+            set
+            {
+                _cachedOptimizeAudioFor = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(OptimizeAudioForFile)!);
+                    File.WriteAllText(OptimizeAudioForFile, value, System.Text.Encoding.UTF8);
                 }
                 catch { /* never crash the host app */ }
             }

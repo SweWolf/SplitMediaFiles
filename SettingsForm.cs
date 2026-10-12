@@ -7,6 +7,13 @@ namespace SplitMediaFiles
         public SettingsForm()
         {
             InitializeComponent();
+
+            // The Designer sets ClientSize before ControlBox = false / FixedDialog, and changing
+            // those keeps the window size, so the client area ends up ~33 px too short and the
+            // bottom-anchored OK/Cancel slide up over the last group. Size it from the layout instead.
+            ClientSize = new Size(grpAudioQuality.Right + 12,
+                                  grpAudioQuality.Bottom + 12 + btnOK.Height + 12);
+
             Form1.WireSelectAllOnFocus(this);
         }
 
@@ -15,6 +22,9 @@ namespace SplitMediaFiles
             cboNewVersionCheck.SelectedItem = AppSettings.CheckForUpdatesOnStartup;
             txtDefaultOutputFolder.Text = AppSettings.DefaultOutputFolder;
             txtPySceneDetectPath.Text = AppSettings.PySceneDetectPath;
+            txtOldFolder.Text = AppSettings.OldFolder;
+            // Item 0 = "Quality (Recommended)", item 1 = "Smaller File Size"
+            cboOptimizeAudioFor.SelectedIndex = AppSettings.OptimizeAudioFor == "Smaller File Size" ? 1 : 0;
 
             cboFinishedSplitSound.Items.AddRange(SoundLibrary.GetAvailableSounds().ToArray());
             cboFinishedSplitSound.Items.Add(CustomSoundSentinel);
@@ -116,8 +126,10 @@ namespace SplitMediaFiles
             AppSettings.CheckForUpdatesOnStartup = cboNewVersionCheck.SelectedItem?.ToString() ?? "Yes";
             AppSettings.DefaultOutputFolder = txtDefaultOutputFolder.Text.Trim();
             AppSettings.PySceneDetectPath = txtPySceneDetectPath.Text.Trim();
+            AppSettings.OldFolder = txtOldFolder.Text.Trim();
             AppSettings.ActionWhenSplitFinished = cboActionWhenSplitFinished.SelectedItem?.ToString() ?? "Play a Sound";
             AppSettings.FinishedSplitSoundFile = GetSelectedSoundIdentifier();
+            AppSettings.OptimizeAudioFor = cboOptimizeAudioFor.SelectedIndex == 1 ? "Smaller File Size" : "Quality";
 
             DialogResult = DialogResult.OK;
             Close();
@@ -135,6 +147,18 @@ namespace SplitMediaFiles
 
             if (dlg.ShowDialog() == DialogResult.OK)
                 txtDefaultOutputFolder.Text = dlg.SelectedPath;
+        }
+
+        private void btnBrowseOldFolder_Click(object sender, EventArgs e)
+        {
+            using var dlg = new FolderBrowserDialog { Description = "Select the folder for the original file", UseDescriptionForTitle = true };
+
+            string current = txtOldFolder.Text.Trim();
+            if (Path.IsPathRooted(current) && Directory.Exists(current))
+                dlg.SelectedPath = Path.TrimEndingDirectorySeparator(current) + Path.DirectorySeparatorChar;
+
+            if (dlg.ShowDialog() == DialogResult.OK)
+                txtOldFolder.Text = dlg.SelectedPath;
         }
 
         private void btnBrowsePySceneDetectPath_Click(object sender, EventArgs e)
