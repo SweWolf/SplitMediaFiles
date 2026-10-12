@@ -190,7 +190,7 @@ public partial class Form1 : Form
         // with FFmpeg-style options to trim the file in place - see ParseCommandLine.
         string[] args = Environment.GetCommandLineArgs().Skip(1).ToArray();
         var cmd = ParseCommandLine(args);
-        if (cmd.Start != null || cmd.End != null)
+        if (cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null)
         {
             _automated = true;
             _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
@@ -200,6 +200,8 @@ public partial class Form1 : Form
                 chkTrimToRange.Checked = true;
                 txtInputStart.Text = cmd.Start ?? "";
                 txtInputEnd.Text = cmd.End ?? "";
+                txtFadeInLength.Text = cmd.FadeIn ?? "0";
+                txtFadeOutLength.Text = cmd.FadeOut ?? "0";
                 chkOverwriteExistingFile.Checked = true;
             }
 
@@ -240,15 +242,16 @@ public partial class Form1 : Form
         if (_automated) Environment.ExitCode = _lastResult;
     }
 
-    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? Error);
+    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error);
 
     /// <summary>
-    /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>.
-    /// Times use the same formats as the Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%).
+    /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>,
+    /// plus <c>-fadein seconds</c> and <c>-fadeout seconds</c>. Times use the same formats as the
+    /// Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%); fades are lengths in seconds (2, 3.5).
     /// </summary>
     private static CommandLineOptions ParseCommandLine(string[] args)
     {
-        string? media = null, start = null, end = null, error = null;
+        string? media = null, start = null, end = null, fadeIn = null, fadeOut = null, error = null;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
@@ -257,6 +260,8 @@ public partial class Form1 : Form
                 case "-i":
                 case "-ss":
                 case "-to":
+                case "-fadein":
+                case "-fadeout":
                     if (i + 1 >= args.Length)
                     {
                         error ??= $"The option {a} needs a value.";
@@ -265,7 +270,9 @@ public partial class Form1 : Form
                     string value = args[++i];
                     if (a.Equals("-i", StringComparison.OrdinalIgnoreCase)) media = value;
                     else if (a.Equals("-ss", StringComparison.OrdinalIgnoreCase)) start = value;
-                    else end = value;
+                    else if (a.Equals("-to", StringComparison.OrdinalIgnoreCase)) end = value;
+                    else if (a.Equals("-fadein", StringComparison.OrdinalIgnoreCase)) fadeIn = value;
+                    else fadeOut = value;
                     break;
                 default:
                     if (!a.StartsWith('-') && media == null) media = a;
@@ -273,7 +280,7 @@ public partial class Form1 : Form
                     break;
             }
         }
-        return new CommandLineOptions(media, start, end, error);
+        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error);
     }
 
     /// <summary>Checks the arguments up front (the normal flow silently ignores an unparsable time).</summary>
@@ -288,8 +295,16 @@ public partial class Form1 : Form
             return $"Invalid start time (-ss): {cmd.Start}";
         if (cmd.End != null && !TryParseRangeValue(cmd.End, dummy, out _))
             return $"Invalid end time (-to): {cmd.End}";
+        if (cmd.FadeIn != null && !IsValidFadeLength(cmd.FadeIn))
+            return $"Invalid fade in length (-fadein): {cmd.FadeIn}";
+        if (cmd.FadeOut != null && !IsValidFadeLength(cmd.FadeOut))
+            return $"Invalid fade out length (-fadeout): {cmd.FadeOut}";
         return null;
     }
+
+    /// <summary>A fade length in seconds: a number of 0 or more ("0" means no fade).</summary>
+    private static bool IsValidFadeLength(string value) =>
+        double.TryParse(value.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 0;
 
     /// <summary>
     /// Message box, except in command-line mode where nobody is there to click it: the text goes to
