@@ -23,6 +23,7 @@ namespace SplitMediaFiles
             txtDefaultOutputFolder.Text = AppSettings.DefaultOutputFolder;
             txtPySceneDetectPath.Text = AppSettings.PySceneDetectPath;
             txtOldFolder.Text = AppSettings.OldFolder;
+            chkHideOldFolder.Checked = AppSettings.HideOldFolder;
             // Item 0 = "Quality (Recommended)", item 1 = "Smaller File Size"
             cboOptimizeAudioFor.SelectedIndex = AppSettings.OptimizeAudioFor == "Smaller File Size" ? 1 : 0;
 
@@ -127,6 +128,7 @@ namespace SplitMediaFiles
             AppSettings.DefaultOutputFolder = txtDefaultOutputFolder.Text.Trim();
             AppSettings.PySceneDetectPath = txtPySceneDetectPath.Text.Trim();
             AppSettings.OldFolder = txtOldFolder.Text.Trim();
+            AppSettings.HideOldFolder = chkHideOldFolder.Checked;
             AppSettings.ActionWhenSplitFinished = cboActionWhenSplitFinished.SelectedItem?.ToString() ?? "Play a Sound";
             AppSettings.FinishedSplitSoundFile = GetSelectedSoundIdentifier();
             AppSettings.OptimizeAudioFor = cboOptimizeAudioFor.SelectedIndex == 1 ? "Smaller File Size" : "Quality";

@@ -132,6 +132,51 @@ namespace SplitMediaFiles
         }
 
         // -------------------------------------------------------------------------
+        // Hide the folder for the original file: true (default) | false. Applied every time the
+        // original is moved there: hidden if true, made visible again if false. Also applies when
+        // the folder setting itself is blank ("_old").
+        // -------------------------------------------------------------------------
+
+        private static readonly string HideOldFolderFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SweWolfSoftware", "SplitMediaFiles", "hide-old-folder.txt");
+
+        private static bool? _cachedHideOldFolder;
+
+        public static bool HideOldFolder
+        {
+            get
+            {
+                if (_cachedHideOldFolder != null) return _cachedHideOldFolder.Value;
+                try
+                {
+                    if (File.Exists(HideOldFolderFile))
+                    {
+                        string v = File.ReadAllText(HideOldFolderFile, System.Text.Encoding.UTF8).Trim();
+                        if (v == "Yes" || v == "No")
+                        {
+                            _cachedHideOldFolder = v == "Yes";
+                            return _cachedHideOldFolder.Value;
+                        }
+                    }
+                }
+                catch { }
+                _cachedHideOldFolder = true;
+                return true;
+            }
+            set
+            {
+                _cachedHideOldFolder = value;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(HideOldFolderFile)!);
+                    File.WriteAllText(HideOldFolderFile, value ? "Yes" : "No", System.Text.Encoding.UTF8);
+                }
+                catch { /* never crash the host app */ }
+            }
+        }
+
+        // -------------------------------------------------------------------------
         // PySceneDetect executable path override: "" (default, meaning "auto-detect" -
         // app folder, then PATH, then a common install location)
         // -------------------------------------------------------------------------

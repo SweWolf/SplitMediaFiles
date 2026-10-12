@@ -1147,7 +1147,10 @@ public partial class Form1 : Form
         {
             try
             {
+                // A "_new" folder we create is hidden; one that already existed keeps its status.
+                bool existed = Directory.Exists(newFolder);
                 Directory.CreateDirectory(newFolder);
+                if (!existed) SetFolderHidden(newFolder, true);
             }
             catch (Exception ex)
             {
@@ -1497,6 +1500,7 @@ public partial class Form1 : Form
     private static string ReplaceOriginalFile(string media, string newFile, string oldFolder)
     {
         Directory.CreateDirectory(oldFolder);
+        SetFolderHidden(oldFolder, AppSettings.HideOldFolder);
         string oldPath = GetUniquePath(Path.Combine(oldFolder, Path.GetFileName(media)));
 
         File.Move(media, oldPath);
@@ -1517,6 +1521,18 @@ public partial class Form1 : Form
             throw;
         }
         return oldPath;
+    }
+
+    /// <summary>Sets or clears the Hidden attribute of a folder. Failure is ignored on purpose.</summary>
+    private static void SetFolderHidden(string folder, bool hidden)
+    {
+        try
+        {
+            var attributes = File.GetAttributes(folder);
+            var wanted = hidden ? attributes | FileAttributes.Hidden : attributes & ~FileAttributes.Hidden;
+            if (wanted != attributes) File.SetAttributes(folder, wanted);
+        }
+        catch { }
     }
 
     /// <summary>Deletes the unfinished new file and removes its "_new" folder if nothing else is in it.</summary>

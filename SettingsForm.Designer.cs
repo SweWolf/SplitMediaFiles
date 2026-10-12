@@ -41,6 +41,7 @@ namespace SplitMediaFiles
             grpOverwrite = new GroupBox();
             txtOldFolder = new TextBox();
             btnBrowseOldFolder = new Button();
+            chkHideOldFolder = new CheckBox();
             lblOldFolder = new Label();
             grpUpdate.SuspendLayout();
             grpOutputFolder.SuspendLayout();
@@ -85,7 +86,7 @@ namespace SplitMediaFiles
             grpOutputFolder.Controls.Add(btnBrowseDefaultOutputFolder);
             grpOutputFolder.Controls.Add(txtDefaultOutputFolder);
             grpOutputFolder.Controls.Add(lblDefaultOutputFolder);
-            grpOutputFolder.Location = new Point(12, 204);
+            grpOutputFolder.Location = new Point(12, 222);
             grpOutputFolder.Name = "grpOutputFolder";
             grpOutputFolder.Size = new Size(360, 90);
             grpOutputFolder.TabIndex = 4;
@@ -123,7 +124,7 @@ namespace SplitMediaFiles
             grpPySceneDetect.Controls.Add(btnBrowsePySceneDetectPath);
             grpPySceneDetect.Controls.Add(txtPySceneDetectPath);
             grpPySceneDetect.Controls.Add(lblPySceneDetectPath);
-            grpPySceneDetect.Location = new Point(12, 300);
+            grpPySceneDetect.Location = new Point(12, 318);
             grpPySceneDetect.Name = "grpPySceneDetect";
             grpPySceneDetect.Size = new Size(360, 90);
             grpPySceneDetect.TabIndex = 5;
@@ -166,7 +167,7 @@ namespace SplitMediaFiles
             grpActionWhenFinished.Controls.Add(lblFinishedSplitSound);
             grpActionWhenFinished.Controls.Add(lblAction);
             grpActionWhenFinished.Controls.Add(cboActionWhenSplitFinished);
-            grpActionWhenFinished.Location = new Point(12, 402);
+            grpActionWhenFinished.Location = new Point(12, 420);
             grpActionWhenFinished.Name = "grpActionWhenFinished";
             grpActionWhenFinished.Size = new Size(360, 224);
             grpActionWhenFinished.TabIndex = 6;
@@ -256,7 +257,7 @@ namespace SplitMediaFiles
             // 
             grpAudioQuality.Controls.Add(cboOptimizeAudioFor);
             grpAudioQuality.Controls.Add(lblOptimizeAudioFor);
-            grpAudioQuality.Location = new Point(12, 632);
+            grpAudioQuality.Location = new Point(12, 650);
             grpAudioQuality.Name = "grpAudioQuality";
             grpAudioQuality.Size = new Size(360, 90);
             grpAudioQuality.TabIndex = 7;
@@ -285,7 +286,7 @@ namespace SplitMediaFiles
             // btnOK
             // 
             btnOK.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnOK.Location = new Point(216, 735);
+            btnOK.Location = new Point(216, 753);
             btnOK.Name = "btnOK";
             btnOK.Size = new Size(75, 27);
             btnOK.TabIndex = 8;
@@ -297,7 +298,7 @@ namespace SplitMediaFiles
             // 
             btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(297, 735);
+            btnCancel.Location = new Point(297, 753);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(75, 27);
             btnCancel.TabIndex = 9;
@@ -310,9 +311,10 @@ namespace SplitMediaFiles
             grpOverwrite.Controls.Add(lblOldFolder);
             grpOverwrite.Controls.Add(txtOldFolder);
             grpOverwrite.Controls.Add(btnBrowseOldFolder);
+            grpOverwrite.Controls.Add(chkHideOldFolder);
             grpOverwrite.Location = new Point(12, 108);
             grpOverwrite.Name = "grpOverwrite";
-            grpOverwrite.Size = new Size(360, 90);
+            grpOverwrite.Size = new Size(360, 108);
             grpOverwrite.TabIndex = 3;
             grpOverwrite.TabStop = false;
             grpOverwrite.Text = "Overwrite Media File";
@@ -333,6 +335,18 @@ namespace SplitMediaFiles
             btnBrowseOldFolder.Text = "...";
             btnBrowseOldFolder.UseVisualStyleBackColor = true;
             btnBrowseOldFolder.Click += btnBrowseOldFolder_Click;
+            // 
+            // chkHideOldFolder
+            // 
+            chkHideOldFolder.AutoSize = true;
+            chkHideOldFolder.Checked = true;
+            chkHideOldFolder.CheckState = CheckState.Checked;
+            chkHideOldFolder.Location = new Point(10, 76);
+            chkHideOldFolder.Name = "chkHideOldFolder";
+            chkHideOldFolder.Size = new Size(170, 19);
+            chkHideOldFolder.TabIndex = 3;
+            chkHideOldFolder.Text = "Set the Folder to Hidden";
+            chkHideOldFolder.UseVisualStyleBackColor = true;
             // 
             // lblOldFolder
             // 
@@ -410,5 +424,6 @@ namespace SplitMediaFiles
         private Label lblOldFolder;
         private TextBox txtOldFolder;
         private Button btnBrowseOldFolder;
+        private CheckBox chkHideOldFolder;
     }
 }
