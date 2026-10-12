@@ -1679,17 +1679,28 @@ public partial class Form1 : Form
         if (extractAudioOnly) parts.Add("-vn");
         parts.Add(codecArgs);
 
+        // The same fades apply to sound ("afade") and picture ("fade", to/from black), the latter only
+        // when the output has video.
         var audioFilters = new List<string>();
+        var videoFilters = new List<string>();
         if (seg.IsFirst && fadeInSecs > 0)
-            audioFilters.Add($"afade=t=in:st=0:d={fadeInSecs.ToString("F3", CultureInfo.InvariantCulture)}");
+        {
+            string d = fadeInSecs.ToString("F3", CultureInfo.InvariantCulture);
+            audioFilters.Add($"afade=t=in:st=0:d={d}");
+            videoFilters.Add($"fade=t=in:st=0:d={d}");
+        }
         if (seg.IsLast && fadeOutSecs > 0)
         {
             double segDur = (seg.End - seg.Start).TotalSeconds;
-            double st = Math.Max(0, segDur - fadeOutSecs);
-            audioFilters.Add($"afade=t=out:st={st.ToString("F3", CultureInfo.InvariantCulture)}:d={fadeOutSecs.ToString("F3", CultureInfo.InvariantCulture)}");
+            string st = Math.Max(0, segDur - fadeOutSecs).ToString("F3", CultureInfo.InvariantCulture);
+            string d = fadeOutSecs.ToString("F3", CultureInfo.InvariantCulture);
+            audioFilters.Add($"afade=t=out:st={st}:d={d}");
+            videoFilters.Add($"fade=t=out:st={st}:d={d}");
         }
         if (audioFilters.Count > 0)
             parts.Add($"-af \"{string.Join(",", audioFilters)}\"");
+        if (!extractAudioOnly && videoFilters.Count > 0)
+            parts.Add($"-vf \"{string.Join(",", videoFilters)}\"");
 
         parts.Add($"\"{FfmpegPath(output)}\"");
         return string.Join(" ", parts);
