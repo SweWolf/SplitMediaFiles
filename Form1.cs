@@ -187,10 +187,38 @@ public partial class Form1 : Form
         WireSelectAllOnFocus(this);
 
         // Allow launching with a file path as an argument (e.g. a shortcut or Send To entry), or
-        // with FFmpeg-style options to trim the file in place - see ParseCommandLine.
+        // with FFmpeg-style options to trim the file - see ParseCommandLine. With -overwrite the
+        // file is trimmed in place and the window closes by itself; without it the window opens
+        // with the values filled in and the user finishes it (output folder and name, Split).
         string[] args = Environment.GetCommandLineArgs().Skip(1).ToArray();
         var cmd = ParseCommandLine(args);
-        if (cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null)
+        bool hasTrimOptions = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null;
+        if (hasTrimOptions && !cmd.Overwrite)
+        {
+            _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
+            if (_pendingStartError == null)
+            {
+                txtMediaFile.Text = cmd.Media!;
+                UpdateMediaLength();
+                chkTrimToRange.Checked = true;
+                txtInputStart.Text = cmd.Start ?? "";
+                txtInputEnd.Text = cmd.End ?? "";
+                txtFadeInLength.Text = cmd.FadeIn ?? "0";
+                txtFadeOutLength.Text = cmd.FadeOut ?? "0";
+
+                // The suggested name is the name of the input file: add a word before the extension
+                // (the Output File Type adds it to the name), so that it is not the same file when the
+                // output folder is the folder of the input file.
+                string suggested = txtOutputFile.Text;
+                string ext = (cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? "";
+                if (ext.Length > 0 && suggested.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                    suggested = suggested[..^ext.Length] + " (trimmed)" + suggested[^ext.Length..];
+                else
+                    suggested += " (trimmed)";
+                txtOutputFile.Text = suggested;
+            }
+        }
+        else if (hasTrimOptions)
         {
             _automated = true;
             _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
@@ -226,7 +254,13 @@ public partial class Form1 : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        if (!_automated) return;
+        if (!_automated)
+        {
+            // A bad command line without -overwrite: the window is open, so say what is wrong.
+            if (_pendingStartError != null)
+                MessageBox.Show(_pendingStartError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
         if (_pendingStartError != null)
             Report(_pendingStartError);
@@ -242,21 +276,27 @@ public partial class Form1 : Form
         if (_automated) Environment.ExitCode = _lastResult;
     }
 
-    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error);
+    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error, bool Overwrite);
 
     /// <summary>
     /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>,
     /// plus <c>-fadein seconds</c> and <c>-fadeout seconds</c>. Times use the same formats as the
     /// Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%); fades are lengths in seconds (2, 3.5).
+    /// With <c>-overwrite</c> the file is trimmed in place and the program runs by itself (exit code
+    /// 0, -1 or -2); without it the window opens with the values filled in, for the user to finish.
     /// </summary>
     private static CommandLineOptions ParseCommandLine(string[] args)
     {
         string? media = null, start = null, end = null, fadeIn = null, fadeOut = null, error = null;
+        bool overwrite = false;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
             switch (a.ToLowerInvariant())
             {
+                case "-overwrite":
+                    overwrite = true;
+                    break;
                 case "-i":
                 case "-ss":
                 case "-to":
@@ -280,7 +320,7 @@ public partial class Form1 : Form
                     break;
             }
         }
-        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error);
+        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error, overwrite);
     }
 
     /// <summary>Checks the arguments up front (the normal flow silently ignores an unparsable time).</summary>
