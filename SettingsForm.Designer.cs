@@ -39,10 +39,10 @@ namespace SplitMediaFiles
             btnOK = new Button();
             btnCancel = new Button();
             grpOverwrite = new GroupBox();
+            lblOldFolder = new Label();
             txtOldFolder = new TextBox();
             btnBrowseOldFolder = new Button();
             chkHideOldFolder = new CheckBox();
-            lblOldFolder = new Label();
             grpUpdate.SuspendLayout();
             grpOutputFolder.SuspendLayout();
             grpPySceneDetect.SuspendLayout();
@@ -286,7 +286,7 @@ namespace SplitMediaFiles
             // btnOK
             // 
             btnOK.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-            btnOK.Location = new Point(216, 753);
+            btnOK.Location = new Point(216, 751);
             btnOK.Name = "btnOK";
             btnOK.Size = new Size(75, 27);
             btnOK.TabIndex = 8;
@@ -298,7 +298,7 @@ namespace SplitMediaFiles
             // 
             btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnCancel.DialogResult = DialogResult.Cancel;
-            btnCancel.Location = new Point(297, 753);
+            btnCancel.Location = new Point(297, 751);
             btnCancel.Name = "btnCancel";
             btnCancel.Size = new Size(75, 27);
             btnCancel.TabIndex = 9;
@@ -318,6 +318,15 @@ namespace SplitMediaFiles
             grpOverwrite.TabIndex = 3;
             grpOverwrite.TabStop = false;
             grpOverwrite.Text = "Overwrite Media File";
+            // 
+            // lblOldFolder
+            // 
+            lblOldFolder.AutoSize = true;
+            lblOldFolder.Location = new Point(10, 28);
+            lblOldFolder.Name = "lblOldFolder";
+            lblOldFolder.Size = new Size(230, 15);
+            lblOldFolder.TabIndex = 0;
+            lblOldFolder.Text = "Folder for the Original File (blank = \"_old\")";
             // 
             // txtOldFolder
             // 
@@ -343,19 +352,10 @@ namespace SplitMediaFiles
             chkHideOldFolder.CheckState = CheckState.Checked;
             chkHideOldFolder.Location = new Point(10, 76);
             chkHideOldFolder.Name = "chkHideOldFolder";
-            chkHideOldFolder.Size = new Size(170, 19);
+            chkHideOldFolder.Size = new Size(154, 19);
             chkHideOldFolder.TabIndex = 3;
             chkHideOldFolder.Text = "Set the Folder to Hidden";
             chkHideOldFolder.UseVisualStyleBackColor = true;
-            // 
-            // lblOldFolder
-            // 
-            lblOldFolder.AutoSize = true;
-            lblOldFolder.Location = new Point(10, 28);
-            lblOldFolder.Name = "lblOldFolder";
-            lblOldFolder.Size = new Size(250, 15);
-            lblOldFolder.TabIndex = 0;
-            lblOldFolder.Text = "Folder for the Original File (blank = \"_old\")";
             // 
             // SettingsForm
             // 
@@ -363,7 +363,7 @@ namespace SplitMediaFiles
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = btnCancel;
-            ClientSize = new Size(384, 778);
+            ClientSize = new Size(384, 790);
             ControlBox = false;
             Controls.Add(grpOverwrite);
             Controls.Add(grpAudioQuality);

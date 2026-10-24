@@ -44,6 +44,7 @@ partial class Form1
         txtInputStart = new TextBox();
         chkTrimToRange = new CheckBox();
         groupBox2 = new GroupBox();
+        chkOverwriteExistingFile = new CheckBox();
         radSceneDetect = new RadioButton();
         chkApproveTimestamps = new CheckBox();
         cboOutputFileType = new ComboBox();
@@ -77,7 +78,6 @@ partial class Form1
         btnOpenFile = new Button();
         toolTip = new ToolTip(components);
         btnClear = new Button();
-        chkOverwriteExistingFile = new CheckBox();
         grpInput.SuspendLayout();
         groupBox2.SuspendLayout();
         menuStrip.SuspendLayout();
@@ -250,10 +250,20 @@ partial class Form1
         groupBox2.Font = new Font("Segoe UI", 12F);
         groupBox2.Location = new Point(12, 215);
         groupBox2.Name = "groupBox2";
-        groupBox2.Size = new Size(767, 350);
+        groupBox2.Size = new Size(967, 350);
         groupBox2.TabIndex = 6;
         groupBox2.TabStop = false;
         groupBox2.Text = "Output";
+        // 
+        // chkOverwriteExistingFile
+        // 
+        chkOverwriteExistingFile.AutoSize = true;
+        chkOverwriteExistingFile.Location = new Point(17, 164);
+        chkOverwriteExistingFile.Name = "chkOverwriteExistingFile";
+        chkOverwriteExistingFile.Size = new Size(183, 25);
+        chkOverwriteExistingFile.TabIndex = 9;
+        chkOverwriteExistingFile.Text = "Overwrite Existing File";
+        chkOverwriteExistingFile.UseVisualStyleBackColor = true;
         // 
         // radSceneDetect
         // 
@@ -296,7 +306,7 @@ partial class Form1
         // 
         // btnBrowseOutputFolder
         // 
-        btnBrowseOutputFolder.Location = new Point(687, 226);
+        btnBrowseOutputFolder.Location = new Point(909, 225);
         btnBrowseOutputFolder.Name = "btnBrowseOutputFolder";
         btnBrowseOutputFolder.Size = new Size(37, 29);
         btnBrowseOutputFolder.TabIndex = 11;
@@ -317,7 +327,7 @@ partial class Form1
         // 
         txtOutputFolder.Location = new Point(12, 226);
         txtOutputFolder.Name = "txtOutputFolder";
-        txtOutputFolder.Size = new Size(644, 29);
+        txtOutputFolder.Size = new Size(879, 29);
         txtOutputFolder.TabIndex = 10;
         // 
         // txtNoOfSegments
@@ -373,16 +383,16 @@ partial class Form1
         // txtOutputFile
         // 
         txtOutputFile.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        txtOutputFile.Location = new Point(324, 302);
+        txtOutputFile.Location = new Point(337, 302);
         txtOutputFile.Name = "txtOutputFile";
-        txtOutputFile.Size = new Size(332, 29);
+        txtOutputFile.Size = new Size(554, 29);
         txtOutputFile.TabIndex = 13;
         // 
         // label3
         // 
         label3.AutoSize = true;
         label3.Font = new Font("Segoe UI", 12F);
-        label3.Location = new Point(324, 278);
+        label3.Location = new Point(337, 278);
         label3.Name = "label3";
         label3.Size = new Size(150, 21);
         label3.TabIndex = 1;
@@ -390,7 +400,7 @@ partial class Form1
         // 
         // btnBrowseForOutputFile
         // 
-        btnBrowseForOutputFile.Location = new Point(687, 302);
+        btnBrowseForOutputFile.Location = new Point(909, 301);
         btnBrowseForOutputFile.Name = "btnBrowseForOutputFile";
         btnBrowseForOutputFile.Size = new Size(37, 29);
         btnBrowseForOutputFile.TabIndex = 14;
@@ -569,16 +579,6 @@ partial class Form1
         btnClear.TabIndex = 18;
         btnClear.Text = "Clear";
         btnClear.UseVisualStyleBackColor = true;
-        // 
-        // chkOverwriteExistingFile
-        // 
-        chkOverwriteExistingFile.AutoSize = true;
-        chkOverwriteExistingFile.Location = new Point(17, 164);
-        chkOverwriteExistingFile.Name = "chkOverwriteExistingFile";
-        chkOverwriteExistingFile.Size = new Size(183, 25);
-        chkOverwriteExistingFile.TabIndex = 9;
-        chkOverwriteExistingFile.Text = "Overwrite Existing File";
-        chkOverwriteExistingFile.UseVisualStyleBackColor = true;
         // 
         // Form1
         // 
