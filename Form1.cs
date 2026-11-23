@@ -816,9 +816,15 @@ public partial class Form1 : Form
 
     private static string BuildMediaFilter()
     {
-        string allPattern = string.Join(";",
-            AudioExtensions.Concat(VideoExtensions).Concat(InputOnlyVideoExtensions).Select(e => $"*{e}"));
-        return $"Media files ({allPattern})|{allPattern}|All files (*.*)|*.*";
+        static string Pattern(IEnumerable<string> exts) => string.Join(";", exts.Select(e => $"*{e}"));
+
+        string videoPattern = Pattern(VideoExtensions.Concat(InputOnlyVideoExtensions));
+        string audioPattern = Pattern(AudioExtensions);
+        string allPattern = Pattern(AudioExtensions.Concat(VideoExtensions).Concat(InputOnlyVideoExtensions));
+        return $"Media files ({allPattern})|{allPattern}"
+             + $"|Video files ({videoPattern})|{videoPattern}"
+             + $"|Audio files ({audioPattern})|{audioPattern}"
+             + "|All files (*.*)|*.*";
     }
 
     private void BtnBrowseForOutputFile_Click(object? sender, EventArgs e)
