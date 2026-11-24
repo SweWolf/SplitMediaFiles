@@ -104,12 +104,6 @@ public partial class Form1 : Form
             $"Video: {string.Join(", ", VideoExtensions)}");
         toolTip.SetToolTip(txtOutputFile,
             "Typing your own extension here overrides the Output File Type selection.");
-        string startEndTooltip =
-            "Optional - leave blank for the start/end of the file.\n" +
-            "Time format: h:mm:ss.f, m:ss, or plain seconds (e.g. 1:23:45, 2:07, 90, 7.5) - '.' or ',' both work for the fraction.\n" +
-            "Or a percentage of the media file's length (e.g. 45%).";
-        toolTip.SetToolTip(txtInputStart, startEndTooltip);
-        toolTip.SetToolTip(txtInputEnd, startEndTooltip);
         toolTip.SetToolTip(chkTrimToRange,
             "Unchecked: use the complete file.\n" +
             "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.\n" +
@@ -183,6 +177,8 @@ public partial class Form1 : Form
         grpInput.AllowDrop = true;
         grpInput.DragEnter += OnMediaFileDragEnter;
         grpInput.DragDrop += TxtMediaFile_DragDrop;
+
+        UpdateRangeControls(); // sets the fade fields' tooltips (and hides the range fields)
 
         // Initial visibility matches the checkbox/radio defaults set in the designer.
         ChkSplitIntoSegments_CheckedChanged(this, EventArgs.Empty);
@@ -502,6 +498,66 @@ public partial class Form1 : Form
         txtFadeInLength.Visible = show;
         lblFadeOut.Visible = show;
         txtFadeOutLength.Visible = show;
+
+        // Left to right the fields follow the timeline. Trim: the file starts with a fade in and ends with a
+        // fade out. Remove: the first part ends with a fade out, then the second part starts with a fade in
+        // (Start at goes with Fade out, End at with Fade in), so the two pairs change places.
+        bool remove = chkRemoveRange.Checked;
+
+        // The labels and tooltips of the range fields (the tooltips are set below, with the fades').
+        lblInputStart.Text = remove ? "Remove from" : "Start at";
+        lblInputEnd.Text = remove ? "Remove to" : "End at";
+        const string timeFormatTip =
+            "Time format: h:mm:ss.f, m:ss, or plain seconds (e.g. 1:23:45, 2:07, 90, 7.5) - '.' or ',' both work for the fraction.\n" +
+            "Or a percentage of the media file's length (e.g. 45%).";
+        string startTip = remove
+            ? "Required - the time where the removed range starts. Everything before it is kept.\n" + timeFormatTip
+            : "Optional - leave blank to start at the beginning of the file.\n" + timeFormatTip;
+        string endTip = remove
+            ? "Required - the time where the removed range ends. Everything after it is kept.\n" + timeFormatTip
+            : "Optional - leave blank to end at the end of the file.\n" + timeFormatTip;
+        toolTip.SetToolTip(lblInputStart, startTip);
+        toolTip.SetToolTip(txtInputStart, startTip);
+        toolTip.SetToolTip(lblInputEnd, endTip);
+        toolTip.SetToolTip(txtInputEnd, endTip);
+
+        // The longer labels push the fields to the right (the label sizes follow their text).
+        // Everything is placed relative to the label that never moves, so it follows the DPI scaling.
+        int labelGap = LogicalToDeviceUnits(6);
+        txtInputStart.Left = lblInputStart.Right + labelGap;
+        lblInputEnd.Left = txtInputStart.Right + LogicalToDeviceUnits(remove ? 15 : 35);
+        txtInputEnd.Left = lblInputEnd.Right + labelGap;
+        int fadesLeft = txtInputEnd.Right + LogicalToDeviceUnits(remove ? 10 : 55);
+
+        Control firstLabel = remove ? lblFadeOut : lblFadeIn, secondLabel = remove ? lblFadeIn : lblFadeOut;
+        Control firstText = remove ? txtFadeOutLength : txtFadeInLength, secondText = remove ? txtFadeInLength : txtFadeOutLength;
+        firstLabel.Left = fadesLeft;
+        firstText.Left = firstLabel.Right + labelGap;
+        secondLabel.Left = firstText.Right + LogicalToDeviceUnits(10);
+        secondText.Left = secondLabel.Right + labelGap;
+        // Keep Tab order the same as the screen order.
+        firstText.TabIndex = 6;
+        secondText.TabIndex = 7;
+
+        string fadeInTip, fadeOutTip;
+        if (remove)
+        {
+            fadeOutTip = "How many seconds the sound fades out (and the picture fades to black) at the end of the first part, just before the removed range.\n" +
+                         "0 = no fade.";
+            fadeInTip = "How many seconds the sound fades in (and the picture fades up from black) at the start of the second part, just after the removed range.\n" +
+                        "0 = no fade. The fades do not change the length of the result.";
+        }
+        else
+        {
+            fadeInTip = "How many seconds the sound fades in (and the picture fades up from black) at the start of the output.\n" +
+                        "0 = no fade. When the file is split into segments, only the first segment fades in.";
+            fadeOutTip = "How many seconds the sound fades out (and the picture fades to black) at the end of the output.\n" +
+                         "0 = no fade. When the file is split into segments, only the last segment fades out.";
+        }
+        toolTip.SetToolTip(lblFadeIn, fadeInTip);
+        toolTip.SetToolTip(txtFadeInLength, fadeInTip);
+        toolTip.SetToolTip(lblFadeOut, fadeOutTip);
+        toolTip.SetToolTip(txtFadeOutLength, fadeOutTip);
     }
 
     private void ChkSplitIntoSegments_CheckedChanged(object? sender, EventArgs e)
