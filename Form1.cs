@@ -487,7 +487,7 @@ public partial class Form1 : Form
     /// Reacts to a finished split per the "Action When Split Finished" setting: play a sound
     /// (default), show the completion message box, or do nothing (the status box already shows "Done").
     /// </summary>
-    private void NotifySplitFinished(List<string> outputFiles)
+    private void NotifySplitFinished(List<string> outputFiles, string noun)
     {
         switch (AppSettings.ActionWhenSplitFinished)
         {
@@ -499,8 +499,8 @@ public partial class Form1 : Form
             default: // "Message Box"
                 MessageBox.Show(
                     outputFiles.Count == 1
-                        ? $"Split completed successfully!\n\nOutput file:\n{outputFiles[0]}"
-                        : $"Split completed successfully!\n\n{outputFiles.Count} output files created.",
+                        ? $"{noun} completed successfully!\n\nOutput file:\n{outputFiles[0]}"
+                        : $"{noun} completed successfully!\n\n{outputFiles.Count} output files created.",
                     AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 break;
         }
@@ -1395,7 +1395,13 @@ public partial class Form1 : Form
         _cancelRequested = false;
         progressBar.Value = 0;
         lblEstimatedRemaining.Text = "Estimated remaining time: —";
-        SetStatus("Splitting...", StatusLevel.InProgress);
+
+        // Say what is actually being done: the same words in the status text and the messages afterwards.
+        (string doing, string noun) = removeRange ? ("Removing the range", "Removal")
+            : chkSplitIntoSegments.Checked ? ("Splitting", "Split")
+            : chkTrimToRange.Checked ? ("Trimming", "Trim")
+            : ("Converting", "Conversion");
+        SetStatus(doing + "...", StatusLevel.InProgress);
         _currentOutputFiles = outputFiles;
 
         string logDir = Path.Combine(
@@ -1478,7 +1484,7 @@ public partial class Form1 : Form
             lblEstimatedRemaining.Text = "Estimated remaining time: —";
             SetStatus(statusDone, StatusLevel.Success);
             _lastResult = ExitSuccess;
-            if (!_automated) NotifySplitFinished(outputFiles);
+            if (!_automated) NotifySplitFinished(outputFiles, noun);
         }
         catch (OperationCanceledException)
         {
@@ -1491,8 +1497,8 @@ public partial class Form1 : Form
         catch (Exception ex)
         {
             if (overwrite) DiscardNewFile(outputFiles[0], newFolder);
-            ShowMessage("Split failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            SetStatus("Split failed: " + ex.Message, StatusLevel.Error);
+            ShowMessage($"{noun} failed: " + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus($"{noun} failed: " + ex.Message, StatusLevel.Error);
         }
         finally
         {
