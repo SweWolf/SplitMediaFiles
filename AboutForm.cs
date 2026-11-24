@@ -78,7 +78,7 @@ public partial class AboutForm : Form
 
     private void btnClose_Click(object sender, EventArgs e) => Close();
 
-    private void lnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+    private void lnkGitHub_LinkClicked(object? sender, LinkLabelLinkClickedEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
@@ -87,7 +87,7 @@ public partial class AboutForm : Form
         });
     }
 
-    private void lnkFfmpeg_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+    private void lnkFfmpeg_LinkClicked(object? sender, LinkLabelLinkClickedEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
@@ -96,7 +96,7 @@ public partial class AboutForm : Form
         });
     }
 
-    private void lnkPySceneDetect_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+    private void lnkPySceneDetect_LinkClicked(object? sender, LinkLabelLinkClickedEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
@@ -105,7 +105,7 @@ public partial class AboutForm : Form
         });
     }
 
-    private void lnkSoundCredit_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+    private void lnkSoundCredit_LinkClicked(object? sender, LinkLabelLinkClickedEventArgs e)
     {
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
         {
