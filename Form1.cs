@@ -2338,7 +2338,8 @@ public partial class Form1 : Form
     {
         if (_firstOutputFile != null && File.Exists(_firstOutputFile))
         {
-            Process.Start("explorer.exe", $"/select,\"{_firstOutputFile}\"");
+            // SweWolf File Explorer if it is found, else the Windows Explorer (see FolderOpener).
+            FolderOpener.Open(Path.GetDirectoryName(Path.GetFullPath(_firstOutputFile))!, _firstOutputFile);
             return;
         }
 
@@ -2355,7 +2356,7 @@ public partial class Form1 : Form
             return;
         }
 
-        Process.Start("explorer.exe", $"\"{folder}\"");
+        FolderOpener.Open(folder);
     }
 
     private void BtnOpenLogFile_Click(object? sender, EventArgs e)
