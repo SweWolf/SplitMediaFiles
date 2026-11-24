@@ -47,6 +47,8 @@ partial class Form1
         groupBox2 = new GroupBox();
         chkOverwriteExistingFile = new CheckBox();
         radSceneDetect = new RadioButton();
+        radSplitAtTimestamps = new RadioButton();
+        txtSplitTimestamps = new TextBox();
         chkApproveTimestamps = new CheckBox();
         cboOutputFileType = new ComboBox();
         label4 = new Label();
@@ -245,6 +247,8 @@ partial class Form1
         groupBox2.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         groupBox2.Controls.Add(chkOverwriteExistingFile);
         groupBox2.Controls.Add(radSceneDetect);
+        groupBox2.Controls.Add(radSplitAtTimestamps);
+        groupBox2.Controls.Add(txtSplitTimestamps);
         groupBox2.Controls.Add(chkApproveTimestamps);
         groupBox2.Controls.Add(cboOutputFileType);
         groupBox2.Controls.Add(label4);
@@ -273,28 +277,48 @@ partial class Form1
         chkOverwriteExistingFile.Location = new Point(17, 164);
         chkOverwriteExistingFile.Name = "chkOverwriteExistingFile";
         chkOverwriteExistingFile.Size = new Size(183, 25);
-        chkOverwriteExistingFile.TabIndex = 9;
+        chkOverwriteExistingFile.TabIndex = 11;
         chkOverwriteExistingFile.Text = "Overwrite Existing File";
         chkOverwriteExistingFile.UseVisualStyleBackColor = true;
         // 
         // radSceneDetect
         // 
         radSceneDetect.AutoSize = true;
-        radSceneDetect.Location = new Point(265, 118);
+        radSceneDetect.Location = new Point(265, 159);
         radSceneDetect.Name = "radSceneDetect";
         radSceneDetect.Size = new Size(117, 25);
-        radSceneDetect.TabIndex = 5;
+        radSceneDetect.TabIndex = 6;
         radSceneDetect.TabStop = true;
         radSceneDetect.Text = "Scene Detect";
         radSceneDetect.UseVisualStyleBackColor = true;
+        //
+        // radSplitAtTimestamps
+        //
+        radSplitAtTimestamps.AutoSize = true;
+        radSplitAtTimestamps.Location = new Point(265, 118);
+        radSplitAtTimestamps.Name = "radSplitAtTimestamps";
+        radSplitAtTimestamps.Size = new Size(176, 25);
+        radSplitAtTimestamps.TabIndex = 5;
+        radSplitAtTimestamps.TabStop = true;
+        radSplitAtTimestamps.Text = "Split at Timestamps";
+        radSplitAtTimestamps.UseVisualStyleBackColor = true;
+        //
+        // txtSplitTimestamps
+        //
+        txtSplitTimestamps.Location = new Point(461, 114);
+        txtSplitTimestamps.Name = "txtSplitTimestamps";
+        txtSplitTimestamps.PlaceholderText = "e.g. 1:30; 4:00; 7:15";
+        txtSplitTimestamps.Size = new Size(480, 29);
+        txtSplitTimestamps.TabIndex = 10;
+        txtSplitTimestamps.Visible = false;
         // 
         // chkApproveTimestamps
         // 
         chkApproveTimestamps.AutoSize = true;
-        chkApproveTimestamps.Location = new Point(440, 118);
+        chkApproveTimestamps.Location = new Point(440, 159);
         chkApproveTimestamps.Name = "chkApproveTimestamps";
         chkApproveTimestamps.Size = new Size(287, 25);
-        chkApproveTimestamps.TabIndex = 6;
+        chkApproveTimestamps.TabIndex = 7;
         chkApproveTimestamps.Text = "Approve Timestamps Before Splitting";
         chkApproveTimestamps.UseVisualStyleBackColor = true;
         // 
@@ -305,7 +329,7 @@ partial class Form1
         cboOutputFileType.Location = new Point(14, 303);
         cboOutputFileType.Name = "cboOutputFileType";
         cboOutputFileType.Size = new Size(300, 29);
-        cboOutputFileType.TabIndex = 12;
+        cboOutputFileType.TabIndex = 14;
         // 
         // label4
         // 
@@ -313,7 +337,7 @@ partial class Form1
         label4.Location = new Point(11, 278);
         label4.Name = "label4";
         label4.Size = new Size(123, 21);
-        label4.TabIndex = 12;
+        label4.TabIndex = 14;
         label4.Text = "Output File Type";
         // 
         // btnBrowseOutputFolder
@@ -321,7 +345,7 @@ partial class Form1
         btnBrowseOutputFolder.Location = new Point(909, 225);
         btnBrowseOutputFolder.Name = "btnBrowseOutputFolder";
         btnBrowseOutputFolder.Size = new Size(37, 29);
-        btnBrowseOutputFolder.TabIndex = 11;
+        btnBrowseOutputFolder.TabIndex = 13;
         btnBrowseOutputFolder.Text = "...";
         btnBrowseOutputFolder.UseVisualStyleBackColor = true;
         // 
@@ -332,7 +356,7 @@ partial class Form1
         label2.Location = new Point(8, 202);
         label2.Name = "label2";
         label2.Size = new Size(434, 21);
-        label2.TabIndex = 10;
+        label2.TabIndex = 12;
         label2.Text = "Output Folder (optional, Blank = same folder as the input file)";
         // 
         // txtOutputFolder
@@ -340,14 +364,14 @@ partial class Form1
         txtOutputFolder.Location = new Point(12, 226);
         txtOutputFolder.Name = "txtOutputFolder";
         txtOutputFolder.Size = new Size(879, 29);
-        txtOutputFolder.TabIndex = 10;
+        txtOutputFolder.TabIndex = 12;
         // 
         // txtNoOfSegments
         // 
         txtNoOfSegments.Location = new Point(461, 73);
         txtNoOfSegments.Name = "txtNoOfSegments";
         txtNoOfSegments.Size = new Size(132, 29);
-        txtNoOfSegments.TabIndex = 8;
+        txtNoOfSegments.TabIndex = 9;
         // 
         // optNumberOfSegments
         // 
@@ -378,7 +402,7 @@ partial class Form1
         txtSegmentLenght.Location = new Point(461, 32);
         txtSegmentLenght.Name = "txtSegmentLenght";
         txtSegmentLenght.Size = new Size(133, 29);
-        txtSegmentLenght.TabIndex = 7;
+        txtSegmentLenght.TabIndex = 8;
         txtSegmentLenght.Visible = false;
         // 
         // chkSplitIntoSegments
@@ -398,7 +422,7 @@ partial class Form1
         txtOutputFile.Location = new Point(337, 302);
         txtOutputFile.Name = "txtOutputFile";
         txtOutputFile.Size = new Size(554, 29);
-        txtOutputFile.TabIndex = 13;
+        txtOutputFile.TabIndex = 15;
         // 
         // label3
         // 
@@ -415,7 +439,7 @@ partial class Form1
         btnBrowseForOutputFile.Location = new Point(909, 301);
         btnBrowseForOutputFile.Name = "btnBrowseForOutputFile";
         btnBrowseForOutputFile.Size = new Size(37, 29);
-        btnBrowseForOutputFile.TabIndex = 14;
+        btnBrowseForOutputFile.TabIndex = 16;
         btnBrowseForOutputFile.Text = "...";
         btnBrowseForOutputFile.UseVisualStyleBackColor = true;
         // 
@@ -674,6 +698,8 @@ partial class Form1
     private Label label4;
     private Button btnBrowseOutputFolder;
     private RadioButton radSceneDetect;
+    private RadioButton radSplitAtTimestamps;
+    private TextBox txtSplitTimestamps;
     private Button btnClear;
     private CheckBox chkApproveTimestamps;
     private CheckBox chkOverwriteExistingFile;

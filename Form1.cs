@@ -162,6 +162,18 @@ public partial class Form1 : Form
             if (optNumberOfSegments.Checked) _lastValidSegmentModeRadio = optNumberOfSegments;
             UpdateSegmentModeControls();
         };
+        radSplitAtTimestamps.CheckedChanged += (_, _) =>
+        {
+            if (radSplitAtTimestamps.Checked) _lastValidSegmentModeRadio = radSplitAtTimestamps;
+            UpdateSegmentModeControls();
+        };
+        string timestampsTip =
+            "The times where the file is cut, separated by semicolons. The first part always starts at 0, so 0 is not entered; " +
+            "n timestamps give n + 1 files.\n" +
+            "Each time can be written as h:mm:ss.f, m:ss, or plain seconds (e.g. 1:23:45, 2:07, 90, 7.5) - '.' or ',' both work for the fraction - " +
+            "or as a percentage of the media file's length (e.g. 45%).";
+        toolTip.SetToolTip(radSplitAtTimestamps, timestampsTip);
+        toolTip.SetToolTip(txtSplitTimestamps, timestampsTip);
         radSceneDetect.CheckedChanged += RadSceneDetect_CheckedChanged;
         radSceneDetect.CheckedChanged += (_, _) => UpdateApproveTimestampsVisibility();
         toolTip.SetToolTip(radSceneDetect, "Splits the video at its detected scene/shot changes, using PySceneDetect.");
@@ -196,54 +208,25 @@ public partial class Form1 : Form
         // with the values filled in and the user finishes it (output folder and name, Split).
         string[] args = Environment.GetCommandLineArgs().Skip(1).ToArray();
         var cmd = ParseCommandLine(args);
-        bool hasTrimOptions = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null || cmd.Remove;
-        if (hasTrimOptions && !cmd.Overwrite)
+        bool hasOptions = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null
+            || cmd.Remove || cmd.Split != null || cmd.Run;
+        if (hasOptions)
         {
+            // With -overwrite or -run the program does the work by itself and closes; otherwise the
+            // window opens with the values filled in.
+            _automated = cmd.Overwrite || cmd.Run;
             _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
-            if (_pendingStartError == null)
-            {
-                txtMediaFile.Text = cmd.Media!;
-                UpdateMediaLength();
-                if (cmd.Remove) chkRemoveRange.Checked = true; else chkTrimToRange.Checked = true;
-                txtInputStart.Text = cmd.Start ?? "";
-                txtInputEnd.Text = cmd.End ?? "";
-                txtFadeInLength.Text = cmd.FadeIn ?? "0";
-                txtFadeOutLength.Text = cmd.FadeOut ?? "0";
+            if (_pendingStartError == null) FillFromCommandLine(cmd);
 
-                // The suggested name is the name of the input file: add a word before the extension
-                // (the Output File Type adds it to the name), so that it is not the same file when the
-                // output folder is the folder of the input file.
-                string suggested = txtOutputFile.Text;
-                string ext = (cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? "";
-                string word = cmd.Remove ? " (cut)" : " (trimmed)";
-                if (ext.Length > 0 && suggested.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
-                    suggested = suggested[..^ext.Length] + word + suggested[^ext.Length..];
-                else
-                    suggested += word;
-                txtOutputFile.Text = suggested;
-            }
-        }
-        else if (hasTrimOptions)
-        {
-            _automated = true;
-            _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
-            if (_pendingStartError == null)
+            if (_automated)
             {
-                txtMediaFile.Text = cmd.Media!;
-                if (cmd.Remove) chkRemoveRange.Checked = true; else chkTrimToRange.Checked = true;
-                txtInputStart.Text = cmd.Start ?? "";
-                txtInputEnd.Text = cmd.End ?? "";
-                txtFadeInLength.Text = cmd.FadeIn ?? "0";
-                txtFadeOutLength.Text = cmd.FadeOut ?? "0";
-                chkOverwriteExistingFile.Checked = true;
+                // Nothing can be changed while it runs; only Cancel stays available.
+                menuStrip.Enabled = false;
+                grpInput.Enabled = false;
+                groupBox2.Enabled = false;
+                btnSplit.Enabled = false;
+                btnClear.Enabled = false;
             }
-
-            // Nothing can be changed while it runs; only Cancel stays available.
-            menuStrip.Enabled = false;
-            grpInput.Enabled = false;
-            groupBox2.Enabled = false;
-            btnSplit.Enabled = false;
-            btnClear.Enabled = false;
         }
         else if (cmd.Media != null && File.Exists(cmd.Media))
         {
@@ -254,6 +237,53 @@ public partial class Form1 : Form
         // Check for updates in the background - does not block startup.
         if (!_automated && AppSettings.CheckForUpdatesOnStartup == "Yes")
             _ = CheckForUpdatesAsync();
+    }
+
+    /// <summary>Puts the command-line values into the window (already validated by <see cref="ValidateCommandLine"/>).</summary>
+    private void FillFromCommandLine(CommandLineOptions cmd)
+    {
+        txtMediaFile.Text = cmd.Media!;
+        if (!_automated) UpdateMediaLength();
+
+        bool hasRange = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null;
+        if (cmd.Remove) chkRemoveRange.Checked = true;
+        else if (hasRange) chkTrimToRange.Checked = true;
+        txtInputStart.Text = cmd.Start ?? "";
+        txtInputEnd.Text = cmd.End ?? "";
+        txtFadeInLength.Text = cmd.FadeIn ?? "0";
+        txtFadeOutLength.Text = cmd.FadeOut ?? "0";
+
+        if (cmd.Split != null)
+        {
+            chkSplitIntoSegments.Checked = true;
+            radSplitAtTimestamps.Checked = true;
+            txtSplitTimestamps.Text = cmd.Split;
+        }
+
+        if (cmd.Overwrite)
+        {
+            chkOverwriteExistingFile.Checked = true;
+            return;
+        }
+
+        // -run: the new files go in the folder of the input file. (Without -run the window keeps the
+        // default output folder from Settings, and the user can change it.)
+        if (_automated) txtOutputFolder.Text = "";
+
+        // Split files get " - part1", " - part2", ... from their name, so the name of the input file is fine.
+        if (cmd.Split != null) return;
+
+        // The suggested name is the name of the input file: add a word before the extension
+        // (the Output File Type adds it to the name), so that it is not the same file when the
+        // output folder is the folder of the input file.
+        string suggested = txtOutputFile.Text;
+        string ext = (cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? "";
+        string word = cmd.Remove ? " (cut)" : " (trimmed)";
+        if (ext.Length > 0 && suggested.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+            suggested = suggested[..^ext.Length] + word + suggested[^ext.Length..];
+        else
+            suggested += word;
+        txtOutputFile.Text = suggested;
     }
 
     protected override async void OnShown(EventArgs e)
@@ -281,12 +311,17 @@ public partial class Form1 : Form
         if (_automated) Environment.ExitCode = _lastResult;
     }
 
-    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error, bool Overwrite, bool Remove);
+    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error, bool Overwrite, bool Remove, string? Split, bool Run);
 
     /// <summary>
     /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>,
     /// plus <c>-fadein seconds</c> and <c>-fadeout seconds</c>. Times use the same formats as the
     /// Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%); fades are lengths in seconds (2, 3.5).
+    /// <c>-split "1:30;4:00;7:15"</c> cuts the file at those times (semicolons between them, so that both
+    /// '.' and ',' work as the decimal sign) into n + 1 files, named "name - part1", "name - part2", ...;
+    /// the original is never replaced, so it cannot be combined with -overwrite or -remove. With -ss/-to the
+    /// cuts have to be inside that range. <c>-run</c> does the work by itself, without a window, and saves
+    /// the new file(s) next to the input file (like -overwrite, but keeping the original).
     /// With <c>-remove</c>, -ss and -to (both required) are the range to cut out of the middle of the
     /// file, instead of the range to keep; the part before and the part after are joined, and the
     /// fades apply at the cut (-fadeout ends the first part, -fadein starts the second).
@@ -296,7 +331,8 @@ public partial class Form1 : Form
     private static CommandLineOptions ParseCommandLine(string[] args)
     {
         string? media = null, start = null, end = null, fadeIn = null, fadeOut = null, error = null;
-        bool overwrite = false, remove = false;
+        string? split = null;
+        bool overwrite = false, remove = false, run = false;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
@@ -308,7 +344,11 @@ public partial class Form1 : Form
                 case "-remove":
                     remove = true;
                     break;
+                case "-run":
+                    run = true;
+                    break;
                 case "-i":
+                case "-split":
                 case "-ss":
                 case "-to":
                 case "-fadein":
@@ -322,6 +362,7 @@ public partial class Form1 : Form
                     if (a.Equals("-i", StringComparison.OrdinalIgnoreCase)) media = value;
                     else if (a.Equals("-ss", StringComparison.OrdinalIgnoreCase)) start = value;
                     else if (a.Equals("-to", StringComparison.OrdinalIgnoreCase)) end = value;
+                    else if (a.Equals("-split", StringComparison.OrdinalIgnoreCase)) split = value;
                     else if (a.Equals("-fadein", StringComparison.OrdinalIgnoreCase)) fadeIn = value;
                     else fadeOut = value;
                     break;
@@ -331,7 +372,7 @@ public partial class Form1 : Form
                     break;
             }
         }
-        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error, overwrite, remove);
+        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error, overwrite, remove, split, run);
     }
 
     /// <summary>Checks the arguments up front (the normal flow silently ignores an unparsable time).</summary>
@@ -342,6 +383,14 @@ public partial class Form1 : Form
 
         if (cmd.Remove && (cmd.Start == null || cmd.End == null))
             return "-remove needs both -ss and -to: the range to remove.";
+        if (cmd.Remove && cmd.Split != null)
+            return "-remove and -split cannot be used together.";
+        if (cmd.Split != null && cmd.Overwrite)
+            return "-overwrite cannot be used with -split: the original file is never replaced when it is split.";
+        if (cmd.Run && cmd.Start == null && cmd.End == null && !cmd.Remove && cmd.Split == null)
+            return "-run needs something to do: -ss and/or -to, -remove, or -split.";
+        if (cmd.Split != null && !TryParseTimestampList(cmd.Split, TimeSpan.FromHours(1), out _, out string splitError))
+            return $"Invalid timestamps (-split): {splitError}";
 
         // A percentage needs the real length, so any length will do for the syntax check here.
         var dummy = TimeSpan.FromHours(1);
@@ -566,6 +615,8 @@ public partial class Form1 : Form
         optSegmentLength.Visible = show;
         optNumberOfSegments.Visible = show;
         radSceneDetect.Visible = show;
+        radSplitAtTimestamps.Visible = show;
+        txtSplitTimestamps.Visible = show;
         txtSegmentLenght.Visible = show;
         txtNoOfSegments.Visible = show;
         if (show) UpdateSegmentModeControls();
@@ -594,6 +645,7 @@ public partial class Form1 : Form
     {
         txtSegmentLenght.Enabled = optSegmentLength.Checked;
         txtNoOfSegments.Enabled = optNumberOfSegments.Checked;
+        txtSplitTimestamps.Enabled = radSplitAtTimestamps.Checked;
     }
 
     /// <summary>Only relevant (and visible) once both "Split into Segments" and "Scene Detect" are selected.</summary>
@@ -967,6 +1019,7 @@ public partial class Form1 : Form
         optSegmentLength.Checked = true;
         txtSegmentLenght.Text = "";
         txtNoOfSegments.Text = "";
+        txtSplitTimestamps.Text = "";
         chkApproveTimestamps.Checked = false;
         chkOverwriteExistingFile.Checked = false;
 
@@ -1263,7 +1316,7 @@ public partial class Form1 : Form
                 if (!string.IsNullOrEmpty(sceneTempDir)) { try { Directory.Delete(sceneTempDir, recursive: true); } catch { } }
             }
         }
-        else if (!TryBuildSegments(rangeStart, rangeEnd, out segments, out string segError, out Control? invalidSegmentField))
+        else if (!TryBuildSegments(rangeStart, rangeEnd, totalDuration, out segments, out string segError, out Control? invalidSegmentField))
         {
             ShowMessage(segError, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             invalidSegmentField?.Focus();
@@ -1458,7 +1511,7 @@ public partial class Form1 : Form
     /// single segment covering the whole trimmed range. Segment math always operates on the
     /// already-trimmed range (Start at/End at), never the full original file.
     /// </summary>
-    private bool TryBuildSegments(TimeSpan rangeStart, TimeSpan rangeEnd, out List<Segment> segments, out string error, out Control? invalidField)
+    private bool TryBuildSegments(TimeSpan rangeStart, TimeSpan rangeEnd, TimeSpan totalDuration, out List<Segment> segments, out string error, out Control? invalidField)
     {
         segments = [];
         error = "";
@@ -1478,7 +1531,24 @@ public partial class Form1 : Form
             return true;
         }
 
-        if (optSegmentLength.Checked)
+        if (radSplitAtTimestamps.Checked)
+        {
+            if (!TryParseTimestampList(txtSplitTimestamps.Text, totalDuration, out List<TimeSpan> cuts, out string cutError)
+                || !TryCheckCuts(cuts, rangeStart, rangeEnd, out cutError))
+            {
+                error = cutError;
+                invalidField = txtSplitTimestamps;
+                return false;
+            }
+
+            // The cuts are times in the file; with Trim to a Range on, they have to be inside that range.
+            var edges = new List<TimeSpan> { rangeStart };
+            edges.AddRange(cuts);
+            edges.Add(rangeEnd);
+            for (int i = 0; i < edges.Count - 1; i++)
+                segments.Add(new Segment(edges[i], edges[i + 1], i == 0, i == edges.Count - 2));
+        }
+        else if (optSegmentLength.Checked)
         {
             if (!TryParseDuration(txtSegmentLenght.Text, out TimeSpan length) || length <= TimeSpan.Zero)
             {
@@ -1528,6 +1598,58 @@ public partial class Form1 : Form
             }
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// "1:30; 4:00; 7,5" -&gt; the times, sorted. Semicolons separate the timestamps, so that both '.' and ','
+    /// can be used as the decimal sign inside a time. Each time can also be a percentage ("45%").
+    /// A trailing semicolon is ignored. The times are checked against the file by <see cref="TryCheckCuts"/>.
+    /// </summary>
+    internal static bool TryParseTimestampList(string? input, TimeSpan totalDuration, out List<TimeSpan> cuts, out string error)
+    {
+        cuts = [];
+        error = "";
+
+        var items = (input ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (items.Length == 0)
+        {
+            error = "Enter at least one timestamp, separated by semicolons (e.g. 1:30; 4:00).";
+            return false;
+        }
+
+        foreach (string item in items)
+        {
+            if (!TryParseRangeValue(item, totalDuration, out TimeSpan t))
+            {
+                error = $"This is not a valid time: {item}";
+                return false;
+            }
+            cuts.Add(t);
+        }
+
+        cuts.Sort();
+        return true;
+    }
+
+    /// <summary>Every cut must be after the start and before the end of the range, and no two may be the same.</summary>
+    private static bool TryCheckCuts(List<TimeSpan> cuts, TimeSpan rangeStart, TimeSpan rangeEnd, out string error)
+    {
+        error = "";
+        for (int i = 0; i < cuts.Count; i++)
+        {
+            if (cuts[i] <= rangeStart || cuts[i] >= rangeEnd)
+            {
+                error = $"Every timestamp must be after the start ({FormatLengthDisplay(rangeStart)}) and before the end " +
+                        $"({FormatLengthDisplay(rangeEnd)}) of the file. This one is not: {FormatLengthDisplay(cuts[i])}";
+                return false;
+            }
+            if (i > 0 && cuts[i] == cuts[i - 1])
+            {
+                error = $"The same timestamp is entered twice: {FormatLengthDisplay(cuts[i])}";
+                return false;
+            }
+        }
         return true;
     }
 
