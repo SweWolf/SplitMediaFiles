@@ -43,6 +43,7 @@ partial class Form1
         txtInputEnd = new TextBox();
         txtInputStart = new TextBox();
         chkTrimToRange = new CheckBox();
+        chkRemoveRange = new CheckBox();
         groupBox2 = new GroupBox();
         chkOverwriteExistingFile = new CheckBox();
         radSceneDetect = new RadioButton();
@@ -124,6 +125,7 @@ partial class Form1
         grpInput.Controls.Add(txtInputEnd);
         grpInput.Controls.Add(txtInputStart);
         grpInput.Controls.Add(chkTrimToRange);
+        grpInput.Controls.Add(chkRemoveRange);
         grpInput.Controls.Add(txtMediaFile);
         grpInput.Controls.Add(btnBrowseForMediaFile);
         grpInput.Controls.Add(label1);
@@ -169,7 +171,7 @@ partial class Form1
         txtFadeOutLength.Location = new Point(941, 95);
         txtFadeOutLength.Name = "txtFadeOutLength";
         txtFadeOutLength.Size = new Size(82, 29);
-        txtFadeOutLength.TabIndex = 6;
+        txtFadeOutLength.TabIndex = 7;
         txtFadeOutLength.Text = "0";
         txtFadeOutLength.Visible = false;
         // 
@@ -178,7 +180,7 @@ partial class Form1
         txtFadeInLength.Location = new Point(743, 95);
         txtFadeInLength.Name = "txtFadeInLength";
         txtFadeInLength.Size = new Size(82, 29);
-        txtFadeInLength.TabIndex = 5;
+        txtFadeInLength.TabIndex = 6;
         txtFadeInLength.Text = "0";
         txtFadeInLength.Visible = false;
         // 
@@ -207,7 +209,7 @@ partial class Form1
         txtInputEnd.Location = new Point(520, 95);
         txtInputEnd.Name = "txtInputEnd";
         txtInputEnd.Size = new Size(82, 29);
-        txtInputEnd.TabIndex = 4;
+        txtInputEnd.TabIndex = 5;
         txtInputEnd.Visible = false;
         // 
         // txtInputStart
@@ -215,7 +217,7 @@ partial class Form1
         txtInputStart.Location = new Point(344, 95);
         txtInputStart.Name = "txtInputStart";
         txtInputStart.Size = new Size(82, 29);
-        txtInputStart.TabIndex = 3;
+        txtInputStart.TabIndex = 4;
         txtInputStart.Visible = false;
         // 
         // chkTrimToRange
@@ -227,6 +229,16 @@ partial class Form1
         chkTrimToRange.TabIndex = 2;
         chkTrimToRange.Text = "Trim to a Range";
         chkTrimToRange.UseVisualStyleBackColor = true;
+        //
+        // chkRemoveRange
+        //
+        chkRemoveRange.AutoSize = true;
+        chkRemoveRange.Location = new Point(20, 130);
+        chkRemoveRange.Name = "chkRemoveRange";
+        chkRemoveRange.Size = new Size(152, 25);
+        chkRemoveRange.TabIndex = 3;
+        chkRemoveRange.Text = "Remove a Range";
+        chkRemoveRange.UseVisualStyleBackColor = true;
         // 
         // groupBox2
         // 
@@ -640,6 +652,7 @@ partial class Form1
     private Button btnOpenFolder;
     private Button btnOpenFile;
     private CheckBox chkTrimToRange;
+    private CheckBox chkRemoveRange;
     private Label lblInputEnd;
     private Label lblInputStart;
     private TextBox txtInputEnd;

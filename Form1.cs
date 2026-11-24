@@ -112,7 +112,14 @@ public partial class Form1 : Form
         toolTip.SetToolTip(txtInputEnd, startEndTooltip);
         toolTip.SetToolTip(chkTrimToRange,
             "Unchecked: use the complete file.\n" +
-            "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.");
+            "Checked: shows Start at/End at (and Fade in/out) fields to trim the file to a specific range.\n" +
+            "Cannot be combined with Remove a Range.");
+        toolTip.SetToolTip(chkRemoveRange,
+            "Cuts a section out of the middle of the file: the part before Start at and the part after End at " +
+            "are joined into one file.\n" +
+            "Both Start at and End at are required. Fade out fades the end of the first part, and Fade in " +
+            "fades the start of the second part; the length of the result is not changed by the fades.\n" +
+            "Cannot be combined with Trim to a Range or Split into Segments.");
         toolTip.SetToolTip(chkOverwriteExistingFile,
             "Replaces output files that already exist.\n" +
             "Unchecked: an existing file is never overwritten.");
@@ -148,6 +155,7 @@ public partial class Form1 : Form
         txtOutputFile.TextChanged += TxtOutputFile_TextChanged;
 
         chkTrimToRange.CheckedChanged += ChkTrimToRange_CheckedChanged;
+        chkRemoveRange.CheckedChanged += ChkRemoveRange_CheckedChanged;
         chkSplitIntoSegments.CheckedChanged += ChkSplitIntoSegments_CheckedChanged;
         chkOverwriteExistingFile.CheckedChanged += (_, _) => UpdateOutputTargetControls();
         optSegmentLength.CheckedChanged += (_, _) =>
@@ -192,7 +200,7 @@ public partial class Form1 : Form
         // with the values filled in and the user finishes it (output folder and name, Split).
         string[] args = Environment.GetCommandLineArgs().Skip(1).ToArray();
         var cmd = ParseCommandLine(args);
-        bool hasTrimOptions = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null;
+        bool hasTrimOptions = cmd.Start != null || cmd.End != null || cmd.FadeIn != null || cmd.FadeOut != null || cmd.Remove;
         if (hasTrimOptions && !cmd.Overwrite)
         {
             _pendingStartError = cmd.Error ?? ValidateCommandLine(cmd);
@@ -200,7 +208,7 @@ public partial class Form1 : Form
             {
                 txtMediaFile.Text = cmd.Media!;
                 UpdateMediaLength();
-                chkTrimToRange.Checked = true;
+                if (cmd.Remove) chkRemoveRange.Checked = true; else chkTrimToRange.Checked = true;
                 txtInputStart.Text = cmd.Start ?? "";
                 txtInputEnd.Text = cmd.End ?? "";
                 txtFadeInLength.Text = cmd.FadeIn ?? "0";
@@ -211,10 +219,11 @@ public partial class Form1 : Form
                 // output folder is the folder of the input file.
                 string suggested = txtOutputFile.Text;
                 string ext = (cboOutputFileType.SelectedItem as FileTypeOption)?.Extension ?? "";
+                string word = cmd.Remove ? " (cut)" : " (trimmed)";
                 if (ext.Length > 0 && suggested.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
-                    suggested = suggested[..^ext.Length] + " (trimmed)" + suggested[^ext.Length..];
+                    suggested = suggested[..^ext.Length] + word + suggested[^ext.Length..];
                 else
-                    suggested += " (trimmed)";
+                    suggested += word;
                 txtOutputFile.Text = suggested;
             }
         }
@@ -225,7 +234,7 @@ public partial class Form1 : Form
             if (_pendingStartError == null)
             {
                 txtMediaFile.Text = cmd.Media!;
-                chkTrimToRange.Checked = true;
+                if (cmd.Remove) chkRemoveRange.Checked = true; else chkTrimToRange.Checked = true;
                 txtInputStart.Text = cmd.Start ?? "";
                 txtInputEnd.Text = cmd.End ?? "";
                 txtFadeInLength.Text = cmd.FadeIn ?? "0";
@@ -276,19 +285,22 @@ public partial class Form1 : Form
         if (_automated) Environment.ExitCode = _lastResult;
     }
 
-    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error, bool Overwrite);
+    private sealed record CommandLineOptions(string? Media, string? Start, string? End, string? FadeIn, string? FadeOut, string? Error, bool Overwrite, bool Remove);
 
     /// <summary>
     /// FFmpeg-style command line: <c>-i file</c> (or just a file path), <c>-ss start</c>, <c>-to end</c>,
     /// plus <c>-fadein seconds</c> and <c>-fadeout seconds</c>. Times use the same formats as the
     /// Start at/End at fields (1:23:45, 2:07, 90, 7.5, 45%); fades are lengths in seconds (2, 3.5).
+    /// With <c>-remove</c>, -ss and -to (both required) are the range to cut out of the middle of the
+    /// file, instead of the range to keep; the part before and the part after are joined, and the
+    /// fades apply at the cut (-fadeout ends the first part, -fadein starts the second).
     /// With <c>-overwrite</c> the file is trimmed in place and the program runs by itself (exit code
     /// 0, -1 or -2); without it the window opens with the values filled in, for the user to finish.
     /// </summary>
     private static CommandLineOptions ParseCommandLine(string[] args)
     {
         string? media = null, start = null, end = null, fadeIn = null, fadeOut = null, error = null;
-        bool overwrite = false;
+        bool overwrite = false, remove = false;
         for (int i = 0; i < args.Length; i++)
         {
             string a = args[i];
@@ -296,6 +308,9 @@ public partial class Form1 : Form
             {
                 case "-overwrite":
                     overwrite = true;
+                    break;
+                case "-remove":
+                    remove = true;
                     break;
                 case "-i":
                 case "-ss":
@@ -320,7 +335,7 @@ public partial class Form1 : Form
                     break;
             }
         }
-        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error, overwrite);
+        return new CommandLineOptions(media, start, end, fadeIn, fadeOut, error, overwrite, remove);
     }
 
     /// <summary>Checks the arguments up front (the normal flow silently ignores an unparsable time).</summary>
@@ -328,6 +343,9 @@ public partial class Form1 : Form
     {
         if (string.IsNullOrEmpty(cmd.Media) || !File.Exists(cmd.Media))
             return "Please specify an existing media file with -i.";
+
+        if (cmd.Remove && (cmd.Start == null || cmd.End == null))
+            return "-remove needs both -ss and -to: the range to remove.";
 
         // A percentage needs the real length, so any length will do for the syntax check here.
         var dummy = TimeSpan.FromHours(1);
@@ -456,9 +474,26 @@ public partial class Form1 : Form
         UpdateMediaLength();
     }
 
+    // Trim to a Range and Remove a Range work like radio buttons that can both be off.
     private void ChkTrimToRange_CheckedChanged(object? sender, EventArgs e)
     {
-        bool show = chkTrimToRange.Checked;
+        if (chkTrimToRange.Checked) chkRemoveRange.Checked = false;
+        UpdateRangeControls();
+    }
+
+    private void ChkRemoveRange_CheckedChanged(object? sender, EventArgs e)
+    {
+        if (chkRemoveRange.Checked) chkTrimToRange.Checked = false;
+        UpdateRangeControls();
+
+        // Splitting into segments makes no sense when a range is removed.
+        if (chkRemoveRange.Checked) chkSplitIntoSegments.Checked = false;
+        chkSplitIntoSegments.Visible = !chkRemoveRange.Checked;
+    }
+
+    private void UpdateRangeControls()
+    {
+        bool show = chkTrimToRange.Checked || chkRemoveRange.Checked;
         lblInputStart.Visible = show;
         txtInputStart.Visible = show;
         lblInputEnd.Visible = show;
@@ -866,6 +901,7 @@ public partial class Form1 : Form
         lblLength.Text = "";
 
         chkTrimToRange.Checked = false;
+        chkRemoveRange.Checked = false;
         txtInputStart.Text = "";
         txtInputEnd.Text = "";
         txtFadeInLength.Text = "0";
@@ -1031,6 +1067,40 @@ public partial class Form1 : Form
             if (TryParseRangeValue(txtInputStart.Text, totalDuration, out var s)) rangeStart = s;
             if (TryParseRangeValue(txtInputEnd.Text, totalDuration, out var en)) rangeEnd = en;
             if (rangeEnd > totalDuration) rangeEnd = totalDuration;
+            TryParseFade(txtFadeInLength.Text, out fadeIn);
+            TryParseFade(txtFadeOutLength.Text, out fadeOut);
+        }
+
+        bool removeRange = chkRemoveRange.Checked;
+        if (removeRange)
+        {
+            // Both ends are required: the range to cut out of the middle of the file.
+            if (!TryParseRangeValue(txtInputStart.Text, totalDuration, out rangeStart))
+            {
+                ShowMessage("Enter the time where the removed range starts (Start at).", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtInputStart.Focus();
+                return;
+            }
+            if (!TryParseRangeValue(txtInputEnd.Text, totalDuration, out rangeEnd))
+            {
+                ShowMessage("Enter the time where the removed range ends (End at).", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtInputEnd.Focus();
+                return;
+            }
+            if (rangeEnd <= rangeStart)
+            {
+                ShowMessage("The end time must be after the start time.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtInputEnd.Focus();
+                return;
+            }
+            if (rangeStart <= TimeSpan.Zero || rangeEnd >= totalDuration)
+            {
+                ShowMessage("The range to remove must be inside the file: it cannot start at the very beginning or end at the very end.\n\n" +
+                            "To remove the beginning or the end of the file, use Trim to a Range instead.",
+                    AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                (rangeStart <= TimeSpan.Zero ? txtInputStart : txtInputEnd).Focus();
+                return;
+            }
             TryParseFade(txtFadeInLength.Text, out fadeIn);
             TryParseFade(txtFadeOutLength.Text, out fadeOut);
         }
@@ -1227,6 +1297,26 @@ public partial class Form1 : Form
         btnOpenLogFile.Enabled = true;
 
         var jobs = new List<(string Output, string Args, TimeSpan Duration)>();
+        if (removeRange)
+        {
+            // One output file: everything except rangeStart..rangeEnd.
+            var (hasVideo, hasAudio) = GetStreamKinds(ffmpeg, media);
+            string? removeArgs = BuildRemoveRangeArgs(media, outputFiles[0], rangeStart, rangeEnd, totalDuration,
+                !extractAudioOnly && hasVideo, hasAudio, codecArgs, fadeIn, fadeOut);
+            if (removeArgs == null)
+            {
+                ShowMessage("The input file has no audio or video to process.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                SetStatus("The input file has no audio or video to process.", StatusLevel.Error);
+                btnSplit.Enabled = true;
+                btnClear.Enabled = true;
+                btnCancel.Enabled = false;
+                RemoveFolderIfEmpty(newFolder);
+                _tempNewFolder = null;
+                return;
+            }
+            jobs.Add((outputFiles[0], removeArgs, totalDuration - (rangeEnd - rangeStart)));
+        }
+        else
         for (int i = 0; i < segments.Count; i++)
         {
             var seg = segments[i];
@@ -1764,6 +1854,95 @@ public partial class Form1 : Form
         if (!extractAudioOnly && videoFilters.Count > 0)
             parts.Add($"-vf \"{string.Join(",", videoFilters)}\"");
 
+        parts.Add($"\"{FfmpegPath(output)}\"");
+        return string.Join(" ", parts);
+    }
+
+    /// <summary>Which kinds of streams the file has, found with ffprobe (assumes both if it can't be probed).</summary>
+    private static (bool HasVideo, bool HasAudio) GetStreamKinds(string ffmpeg, string mediaPath)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(DeriveFfprobePath(ffmpeg),
+                $"-v error -show_entries stream=codec_type:stream_disposition=attached_pic -of csv=p=0 \"{FfmpegPath(mediaPath)}\"")
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var proc = Process.Start(psi);
+            if (proc == null) return (true, true);
+            string text = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit();
+
+            // Lines look like "video,0", "video,1" (cover picture) or "audio,0".
+            var lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            bool video = lines.Any(l => l.StartsWith("video,0", StringComparison.Ordinal));
+            bool audio = lines.Any(l => l.StartsWith("audio", StringComparison.Ordinal));
+            return (video, audio);
+        }
+        catch { return (true, true); }
+    }
+
+    /// <summary>
+    /// One FFmpeg command that keeps 0..removeStart and removeEnd..end and joins them (concat filter,
+    /// re-encoded). The fades happen at the cut: the first part fades out over its last fadeOut seconds
+    /// and the second part fades in over its first fadeIn seconds, one after the other, so the length
+    /// of the result is exactly what is kept. Returns null when there is nothing to process.
+    /// </summary>
+    private static string? BuildRemoveRangeArgs(string input, string output, TimeSpan removeStart, TimeSpan removeEnd,
+        TimeSpan total, bool useVideo, bool useAudio, string codecArgs, double fadeInSecs, double fadeOutSecs)
+    {
+        if (!useVideo && !useAudio) return null;
+
+        static string F(double v) => v.ToString("F3", CultureInfo.InvariantCulture);
+        double s = removeStart.TotalSeconds, e = removeEnd.TotalSeconds;
+
+        // A fade can't be longer than the part it is in.
+        double fadeOut = Math.Min(fadeOutSecs, s);
+        double fadeIn = Math.Min(fadeInSecs, total.TotalSeconds - e);
+
+        var chains = new List<string>();
+        var concatInputs = new StringBuilder();
+
+        void AddChain(string kind, string trimFilter, string label, string fadeFilter)
+        {
+            // trim/atrim + reset timestamps, then the optional fade.
+            string setpts = kind == "v" ? "setpts=PTS-STARTPTS" : "asetpts=PTS-STARTPTS";
+            string chain = $"[0:{kind}]{trimFilter},{setpts}" + (fadeFilter.Length > 0 ? "," + fadeFilter : "") + $"[{label}]";
+            chains.Add(chain);
+        }
+
+        string fadeOutV = fadeOut > 0 ? $"fade=t=out:st={F(s - fadeOut)}:d={F(fadeOut)}" : "";
+        string fadeOutA = fadeOut > 0 ? $"afade=t=out:st={F(s - fadeOut)}:d={F(fadeOut)}" : "";
+        string fadeInV = fadeIn > 0 ? $"fade=t=in:st=0:d={F(fadeIn)}" : "";
+        string fadeInA = fadeIn > 0 ? $"afade=t=in:st=0:d={F(fadeIn)}" : "";
+
+        if (useVideo)
+        {
+            AddChain("v", $"trim=start=0:end={F(s)}", "v0", fadeOutV);
+            AddChain("v", $"trim=start={F(e)}", "v1", fadeInV);
+        }
+        if (useAudio)
+        {
+            AddChain("a", $"atrim=start=0:end={F(s)}", "a0", fadeOutA);
+            AddChain("a", $"atrim=start={F(e)}", "a1", fadeInA);
+        }
+
+        if (useVideo && useAudio) concatInputs.Append("[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]");
+        else if (useVideo) concatInputs.Append("[v0][v1]concat=n=2:v=1:a=0[v]");
+        else concatInputs.Append("[a0][a1]concat=n=2:v=0:a=1[a]");
+        chains.Add(concatInputs.ToString());
+
+        var parts = new List<string>
+        {
+            "-y",
+            $"-i \"{FfmpegPath(input)}\"",
+            $"-filter_complex \"{string.Join(";", chains)}\"",
+        };
+        if (useVideo) parts.Add("-map \"[v]\"");
+        if (useAudio) parts.Add("-map \"[a]\"");
+        parts.Add(codecArgs);
         parts.Add($"\"{FfmpegPath(output)}\"");
         return string.Join(" ", parts);
     }
