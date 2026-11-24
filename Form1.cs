@@ -2331,7 +2331,8 @@ public partial class Form1 : Form
             MessageBox.Show("File not found.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        Process.Start(new ProcessStartInfo(_firstOutputFile) { UseShellExecute = true });
+        // SweWolf Media Player if it is found, else the program Windows has for the file (see MediaPlayerLauncher).
+        MediaPlayerLauncher.Play(_firstOutputFile);
     }
 
     private void BtnOpenFolder_Click(object? sender, EventArgs e)
