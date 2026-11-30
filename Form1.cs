@@ -126,13 +126,7 @@ public partial class Form1 : Form
             .ToArray());
         cboOutputFileType.SelectedIndex = 0;
 
-        try
-        {
-            string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "SplitMediaFiles.ico");
-            if (File.Exists(iconPath))
-                Icon = new Icon(iconPath);
-        }
-        catch { }
+        Icon = AppIcon.Load() ?? Icon;
 
         btnBrowseForMediaFile.Click += BtnBrowseForMediaFile_Click;
         btnBrowseForOutputFile.Click += BtnBrowseForOutputFile_Click;

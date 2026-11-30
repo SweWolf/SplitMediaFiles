@@ -16,13 +16,7 @@ public partial class ApproveScenesForm : Form
         InitializeComponent();
 
         // Same icon as the main window, rather than the generic default - same load pattern as Form1's own.
-        try
-        {
-            string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources", "SplitMediaFiles.ico");
-            if (File.Exists(iconPath))
-                Icon = new Icon(iconPath);
-        }
-        catch { }
+        Icon = AppIcon.Load() ?? Icon;
 
         foreach (var s in scenes)
             dgv.Rows.Add(Form1.FormatSceneDetectTimecode(s.Start), Form1.FormatSceneDetectTimecode(s.End));

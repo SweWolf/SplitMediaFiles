@@ -18,18 +18,11 @@ public partial class AboutForm : Form
             lblPySceneDetect.Text = GetPySceneDetectVersion(scenedetectExe);
         lnkPySceneDetect.LinkClicked += lnkPySceneDetect_LinkClicked;
 
-        try
+        using (var ico = AppIcon.Load(new Size(48, 48)))
         {
-            string iconPath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "Resources", "SplitMediaFiles.ico");
-            if (File.Exists(iconPath))
-            {
-                using var ico = new Icon(iconPath, 48, 48);
+            if (ico != null)
                 picIcon.Image = ico.ToBitmap();
-            }
         }
-        catch { }
     }
 
     private static string GetFfmpegVersion()
