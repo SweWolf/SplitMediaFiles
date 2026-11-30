@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Split Media Files Help</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+</style>
+  <style type="text/css">:root {--text: #1f2328;--muted: #59636e;--bg: #ffffff;--line: #d1d9e0;--code-bg: #f3f4f6;--link: #0969da;}@media (prefers-color-scheme: dark) {:root {--text: #e6edf3;--muted: #9198a1;--bg: #0d1117;--line: #3d444d;--code-bg: #1f242c;--link: #4493f8;}}html { background: var(--bg); }body {max-width: 50rem;margin: 0 auto;padding: 1.5rem 1rem 4rem;font-family: "Segoe UI", system-ui, sans-serif;font-size: 16px;line-height: 1.6;color: var(--text);background: var(--bg);}h1, h2, h3, h4 { line-height: 1.25; margin: 2rem 0 0.75rem; }h1 { font-size: 2rem; margin-top: 0.5rem; }h2 { font-size: 1.5rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--line); }h3 { font-size: 1.2rem; }h4 { font-size: 1rem; }a { color: var(--link); text-decoration: none; }a:hover { text-decoration: underline; }code, pre {font-family: Consolas, "Cascadia Mono", monospace;font-size: 0.9em;background: var(--code-bg);border-radius: 4px;}code { padding: 0.1em 0.35em; }pre { padding: 0.75rem 1rem; overflow-x: auto; }pre code { padding: 0; }table { border-collapse: collapse; margin: 1rem 0; }th, td { border: 1px solid var(--line); padding: 0.35rem 0.75rem; text-align: left; }th { background: var(--code-bg); }</style>
+</head>
+<body>
+<h1 id="split-media-files-help">Split Media Files Help</h1>
+<p>Split Media Files cuts an audio or video file into pieces. You can
+keep only a part of a file, cut a section out of the middle, or split
+the file into several files: of equal length, a given number of pieces,
+at times you choose, or at the scene changes of a video. It can also
+turn a video file into an audio file, or convert a file to another
+format.</p>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#getting-started">Getting Started</a></li>
+<li><a href="#the-main-window">The Main Window</a>
+<ul>
+<li><a href="#media-file">Media File</a></li>
+<li><a href="#trim-to-a-range">Trim to a Range</a></li>
+<li><a href="#remove-a-range">Remove a Range</a></li>
+<li><a href="#split-into-segments">Split into Segments</a></li>
+<li><a href="#overwrite-existing-file">Overwrite Existing File</a></li>
+<li><a href="#output">Output</a></li>
+<li><a href="#running-and-canceling">Running and Canceling</a></li>
+</ul></li>
+<li><a href="#time-formats">Time Formats</a></li>
+<li><a href="#supported-formats">Supported Formats</a></li>
+<li><a href="#scene-detect">Scene Detect</a></li>
+<li><a href="#settings">Settings</a></li>
+<li><a href="#create-shortcut">Create Shortcut</a></li>
+<li><a href="#command-line">Command Line</a></li>
+<li><a href="#keyboard-shortcuts">Keyboard Shortcuts</a></li>
+<li><a href="#log-files">Log Files</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+<h2 id="getting-started">Getting Started</h2>
+<h3 id="what-you-need">What You Need</h3>
+<ul>
+<li>Windows 10 or Windows 11.</li>
+<li><strong>FFmpeg</strong>, the free program that does the actual work.
+Download it from <a href="https://ffmpeg.org/download.html">ffmpeg.org</a> and either put
+<code>ffmpeg.exe</code> and <code>ffprobe.exe</code> in the same folder
+as Split Media Files, or install FFmpeg so that it is on the system
+PATH. Split Media Files also looks in
+<code>C:\Program Files\FFmpeg\bin</code>.</li>
+<li><strong>PySceneDetect</strong>, only if you want to split a video at
+its scene changes. See <a href="#scene-detect">Scene Detect</a>.</li>
+</ul>
+<p>You can see which versions of FFmpeg and PySceneDetect are found
+under <strong>Help &gt; About</strong>.</p>
+<h3 id="your-first-split">Your First Split</h3>
+<ol type="1">
+<li>Click the <strong>…</strong> button next to <strong>Media
+File</strong> and choose your file. You can also drag the file onto the
+window.</li>
+<li>Check <strong>Split into Segments</strong> and choose <strong>Length
+(h:mm:ss)</strong>. Type <code>5:00</code> in the field next to it.</li>
+<li>Click <strong>Start</strong>.</li>
+</ol>
+<p>The new files are saved in the same folder as the original, with
+names like <code>My Song - part1.mp3</code>,
+<code>My Song - part2.mp3</code> and so on. When it is finished you hear
+a sound. Click <strong>Open Folder</strong> to see them.</p>
+<p>Your original file is never changed, unless you choose <a href="#overwrite-existing-file">Overwrite Existing File</a>.</p>
+<h2 id="the-main-window">The Main Window</h2>
+<p>The window has an <strong>Input</strong> area at the top, where you
+choose the file and what to do with it, and an <strong>Output</strong>
+area below it, where you choose where the new files are saved. The
+<strong>Status</strong> box and the buttons at the bottom show what is
+going on.</p>
+<h3 id="media-file">Media File</h3>
+<p>The file to work on. Click <strong>…</strong> to browse for it, drag
+it onto the field (or anywhere in the <strong>Input</strong> area) from
+File Explorer, or type or paste its path. The quotes that Windows puts
+around a copied path are removed for you.</p>
+<p>The length of the file is shown to the right of the field, for
+example <code>Length: 1:48:12</code>, <code>Length: 3:48</code> or
+<code>Length: 59 s</code>.</p>
+<p>When you choose a file, the <strong>Output File Name(s)</strong> is
+filled in with its name, and <strong>Output File Type</strong> is set to
+the same type as the file. If the type can only be read and never
+written (<code>.rm</code> and <code>.rmvb</code>), <code>mp4</code> is
+suggested instead.</p>
+<p>The <strong>Clear</strong> button puts everything back as it was when
+the program started.</p>
+<h3 id="trim-to-a-range">Trim to a Range</h3>
+<p>Check <strong>Trim to a Range</strong> to use only a part of the
+file. Four fields appear:</p>
+<ul>
+<li><strong>Start at</strong>: where the part begins. Leave it empty to
+begin at the start of the file.</li>
+<li><strong>End at</strong>: where the part ends. Leave it empty to end
+at the end of the file.</li>
+<li><strong>Fade in (s)</strong>: how many seconds the sound fades in at
+the start (and the picture fades up from black). <code>0</code> means no
+fade.</li>
+<li><strong>Fade out (s)</strong>: how many seconds the sound fades out
+at the end (and the picture fades to black). <code>0</code> means no
+fade.</li>
+</ul>
+<p>Times can be written in several ways, see <a href="#time-formats">Time Formats</a>.</p>
+<p>When the file is also split into segments, the segments are made from
+the trimmed part only. The fade in only applies to the very start of the
+first segment and the fade out only to the very end of the last one, so
+the cuts in between stay clean.</p>
+<h3 id="remove-a-range">Remove a Range</h3>
+<p>Check <strong>Remove a Range</strong> to cut a section out of the
+middle of the file. The part before the section and the part after it
+are joined into one new file.</p>
+<ul>
+<li><strong>Remove from</strong>: where the removed section begins.
+Required.</li>
+<li><strong>Remove to</strong>: where the removed section ends.
+Required.</li>
+<li><strong>Fade out (s)</strong> fades out the end of the first part,
+just before the cut.</li>
+<li><strong>Fade in (s)</strong> fades in the start of the second part,
+just after the cut.</li>
+</ul>
+<p>The fades do not make the result any longer or shorter: it is exactly
+as long as what is kept.</p>
+<p>The section has to be inside the file. It cannot start at the very
+beginning or end at the very end. To remove the beginning or the end of
+a file, use <strong>Trim to a Range</strong> instead.</p>
+<p><strong>Remove a Range</strong> cannot be combined with <strong>Trim
+to a Range</strong> or <strong>Split into Segments</strong>. Checking
+one of them unchecks the other.</p>
+<h3 id="split-into-segments">Split into Segments</h3>
+<p>Check <strong>Split into Segments</strong> to make several files.
+Choose how to cut:</p>
+<ul>
+<li><strong>Length (h:mm:ss)</strong>: every file is this long, for
+example <code>5:00</code> for five minutes. The last file gets whatever
+is left, so it can be shorter.</li>
+<li><strong>Number of Segments</strong>: the file is divided into this
+many files of equal length, at least 2. The cut points are rounded to
+whole seconds, so a 20 second file split in 3 gives 7, 7 and 6
+seconds.</li>
+<li><strong>Scene Detect</strong>: the cuts are made where the scene
+changes. Only for video files. See <a href="#scene-detect">Scene
+Detect</a>. With it, <strong>Approve Timestamps Before
+Splitting</strong> appears.</li>
+<li><strong>Split at Timestamps</strong>: you type the times where the
+file is cut, separated by semicolons, for example
+<code>1:30; 4:00; 7:15</code>. The first file always starts at 0, so you
+don’t enter 0: <em>n</em> times give <em>n</em> + 1 files. The times can
+be given as percentages too, for example <code>25%; 50%; 75%</code>.
+Each time has to be inside the file (or inside the range, if
+<strong>Trim to a Range</strong> is checked) and no time may be entered
+twice.</li>
+</ul>
+<p><strong>Split into Segments</strong> cannot be combined with
+<strong>Remove a Range</strong> or <strong>Overwrite Existing
+File</strong>.</p>
+<h4 id="naming-the-files">Naming the Files</h4>
+<p>If you don’t say anything else, the files are named after
+<strong>Output File Name(s)</strong> with <code>- part1</code>,
+<code>- part2</code> and so on added: <code>Concert - part1.mp3</code>,
+<code>Concert - part2.mp3</code>.</p>
+<p>To choose the numbering yourself, put one or more <code>?</code> (or
+<code>#</code>) in the name. The first group of them is replaced by the
+number of the file, with leading zeros to fill it up:
+<code>Concert??</code> gives <code>Concert01</code>,
+<code>Concert02</code>, … and <code>Track ###</code> gives
+<code>Track 001</code>, <code>Track 002</code>, … If you use both,
+<code>?</code> wins. The name cannot contain any other <code>?</code>,
+because Windows doesn’t allow it in file names.</p>
+<p>If only one file is made, it gets exactly the name you typed, without
+<code>- part1</code>.</p>
+<h3 id="overwrite-existing-file">Overwrite Existing File</h3>
+<p>Check <strong>Overwrite Existing File</strong> to let the result
+replace the original file, for example to trim a recording in place. The
+option is only shown while <strong>Split into Segments</strong> is
+unchecked. The <strong>Output Folder</strong>, <strong>Output File
+Type</strong> and <strong>Output File Name(s)</strong> are then not
+used: the new file has the name and type of the original.</p>
+<p>This is done safely:</p>
+<ol type="1">
+<li>The new file is first made in a folder called <code>_new</code> next
+to the original.</li>
+<li>When it is complete, the original is moved to a folder called
+<code>_old</code> next to it (you can change this folder in <a href="#settings">Settings</a>), and the new file takes its place.</li>
+<li>Nothing is ever overwritten in <code>_old</code>: if a file with
+that name is already there, the original gets a name like
+<code>Song (2).mp3</code>.</li>
+</ol>
+<p>So the original is kept, and you can delete it yourself when you are
+happy with the result. If the swap fails, the original is put back and
+the finished new file stays in the <code>_new</code> folder. During the
+swap, <strong>Cancel</strong> is turned off and the window can’t be
+closed: it only takes a moment.</p>
+<p>Files of the type <code>.rm</code> and <code>.rmvb</code> can’t be
+overwritten, because they can be read but not written.</p>
+<h3 id="output">Output</h3>
+<ul>
+<li><strong>Output Folder</strong>: where the new files are saved. Leave
+it empty to save them in the same folder as the original. Click
+<strong>…</strong> to browse for a folder. A default folder can be set
+in <a href="#settings">Settings</a>: it is put in this field when the
+program starts and when you click <strong>Clear</strong>. If the folder
+does not exist, you are asked if you want to create it.</li>
+<li><strong>Output File Type</strong>: the format of the new files, for
+example <code>mp3 - MP3 Audio File</code>. It sets the extension of the
+file name. If you type an extension yourself in <strong>Output File
+Name(s)</strong>, that one is used instead, and the list follows what
+you typed.</li>
+<li><strong>Output File Name(s)</strong>: the name of the new file, or
+the base name of the new files. Click <strong>…</strong> to choose a
+name and folder in a Save As window.</li>
+</ul>
+<p><strong>Audio and video.</strong> A video file can be saved as a
+video file (the picture is kept) or as an audio file (only the sound is
+kept: choose an audio type such as <code>mp3</code>). An audio file can
+only become an audio file; making a video from it is not supported.</p>
+<p><strong>Quality.</strong> The new files are always encoded again, so
+that the cuts are exact to the frame and the fades work. Video is saved
+with H.264 (MP4, M4V, MOV, MKV and FLV), VP9 (WebM), MPEG-4 (AVI) or
+WMV2 (WMV). Audio quality is set in <a href="#settings">Settings</a>
+under <strong>Audio Quality</strong>.</p>
+<p>Before FFmpeg starts, Split Media Files checks the names. It stops
+with a message if the output file would be the same as the input file,
+or if a name contains a character that Windows doesn’t allow
+(<code>&quot; &lt; &gt; | : * ?</code>). If an output file already exists, it
+asks if you want to overwrite it. The default answer is No.</p>
+<h3 id="running-and-canceling">Running and Canceling</h3>
+<p>Click <strong>Start</strong> to begin. The button always says
+<strong>Start</strong>, and the <strong>Status</strong> box says what is
+happening: <strong>Trimming…</strong>, <strong>Removing the
+range…</strong>, <strong>Splitting…</strong> or
+<strong>Converting…</strong> (when you only change the format). A green
+status means it went well and a red one means it failed.</p>
+<p>The progress bar and <strong>Estimated remaining time</strong> show
+how far it has come across all files.</p>
+<p>Click <strong>Cancel</strong> to stop. You are asked to confirm. The
+file that is being written is deleted. Files that were already finished
+are kept.</p>
+<p>If you close the window while it is working, you are asked to
+confirm, and then all the output files of that run are deleted.</p>
+<p>When it is finished, what happens is up to the setting <a href="#settings">Action When Split Finished</a> (a sound is played by
+default). Three buttons are now available:</p>
+<ul>
+<li><strong>Open File</strong>: plays the first new file. It opens in
+SweWolf Media Player if that is found next to Split Media Files or in a
+folder <code>SwewolfMediaPlayer</code> beside it, otherwise in the
+program that Windows uses for the file.</li>
+<li><strong>Open Folder</strong>: opens the folder of the new files with
+the first file selected, in SweWolf File Explorer if it is found in the
+same way, otherwise in Windows Explorer.</li>
+<li><strong>Open Log File</strong>: opens the FFmpeg log of the latest
+run. See <a href="#log-files">Log Files</a>.</li>
+</ul>
+<h2 id="time-formats">Time Formats</h2>
+<p>Every time field accepts:</p>
+<table>
+<thead>
+<tr>
+<th>You type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1:23:45</code></td>
+<td>1 hour, 23 minutes, 45 seconds</td>
+</tr>
+<tr>
+<td><code>2:07</code></td>
+<td>2 minutes, 7 seconds</td>
+</tr>
+<tr>
+<td><code>90</code></td>
+<td>90 seconds</td>
+</tr>
+<tr>
+<td><code>7.5</code> or <code>7,5</code></td>
+<td>7.5 seconds (a dot and a comma both work)</td>
+</tr>
+<tr>
+<td><code>45%</code></td>
+<td>45 percent of the length of the file</td>
+</tr>
+</tbody>
+</table>
+<p>A percentage is calculated from the length of the whole file each
+time you start, so <code>50%</code> is always the middle of the file,
+whichever file you open.</p>
+<p>The <strong>Length (h:mm:ss)</strong> field uses the same formats,
+except percentages. The fade fields take a number of seconds, such as
+<code>2</code> or <code>3.5</code>.</p>
+<h2 id="supported-formats">Supported Formats</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Types</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Audio</strong></td>
+<td><code>.mp3</code> <code>.wav</code> <code>.aac</code>
+<code>.m4a</code> <code>.flac</code> <code>.ogg</code>
+<code>.opus</code> <code>.wma</code></td>
+</tr>
+<tr>
+<td><strong>Video</strong></td>
+<td><code>.mp4</code> <code>.m4v</code> <code>.mov</code>
+<code>.mkv</code> <code>.avi</code> <code>.webm</code> <code>.flv</code>
+<code>.wmv</code></td>
+</tr>
+<tr>
+<td><strong>Input only</strong></td>
+<td><code>.rm</code> <code>.rmvb</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>.rm</code> and <code>.rmvb</code> (RealMedia) can be read, but
+FFmpeg can’t write them, so they can only be used as the input file.
+Hover over the <strong>Media File</strong> or <strong>Output File
+Type</strong> field to see the list.</p>
+<h2 id="scene-detect">Scene Detect</h2>
+<p><strong>Scene Detect</strong> splits a video where the picture
+changes from one scene to the next. It needs the free program
+<strong>PySceneDetect</strong>, which you can download from <a href="https://www.scenedetect.com">scenedetect.com</a>. Split Media
+Files looks for <code>scenedetect.exe</code> in the following places,
+and uses the first one that it finds:</p>
+<ol type="1">
+<li>The path in <a href="#settings">Settings</a>, if you have set one.
+Then only that path is used.</li>
+<li>The same folder as Split Media Files.</li>
+<li>The system PATH.</li>
+<li><code>C:\Program Files\PySceneDetect</code>.</li>
+</ol>
+<p>When you choose <strong>Scene Detect</strong> and PySceneDetect isn’t
+found, you are asked if you want to go to the website.</p>
+<p><strong>Scene Detect</strong> is only available for video files. If
+<strong>Trim to a Range</strong> is checked, scenes are only looked for
+inside that range. Detecting scenes can take a while:
+<strong>Cancel</strong> works during that time too, and the remaining
+time shown is only a rough guess.</p>
+<h3 id="approve-timestamps-before-splitting">Approve Timestamps Before
+Splitting</h3>
+<p>Check <strong>Approve Timestamps Before Splitting</strong> to look at
+the scenes before the file is cut. A window lists the start and end time
+of every scene found. You can:</p>
+<ul>
+<li>edit a time by clicking it,</li>
+<li>click <strong>Add Row</strong> to add a scene,</li>
+<li>select rows and click <strong>Delete Row</strong> to remove
+them,</li>
+<li>select rows and click <strong>Merge with Previous Row</strong> to
+join them with the row above,</li>
+</ul>
+<p>and then click <strong>OK</strong> to continue, or
+<strong>Cancel</strong> to stop. The rows are sorted by time for
+you.</p>
+<h2 id="settings">Settings</h2>
+<p>Open the settings with <strong>Tools &gt; Settings</strong>. Click
+<strong>OK</strong> to save your changes, or <strong>Cancel</strong> to
+close the window without saving.</p>
+<h3 id="check-for-new-version">Check for New Version</h3>
+<p><strong>Check for new version at startup</strong>: when
+<strong>Yes</strong>, Split Media Files checks on GitHub each time it
+starts whether there is a newer version. If there is, <strong>New
+Version Available</strong> appears in green at the right end of the menu
+bar. Click it to open the download page. When it can’t connect, nothing
+is shown.</p>
+<h3 id="default-output-folder">Default Output Folder</h3>
+<p>The folder that is put in <strong>Output Folder</strong> when the
+program starts. Leave it empty to save new files next to the original.
+Click <strong>…</strong> to browse for a folder. You can always change
+or empty the field in the main window.</p>
+<h3 id="pyscenedetect">PySceneDetect</h3>
+<p>The folder of <code>scenedetect.exe</code>, or the full path of the
+file. Leave it empty to look for it automatically, see <a href="#scene-detect">Scene Detect</a>. If you set a path that doesn’t
+work, PySceneDetect is reported as not found, instead of being looked
+for somewhere else.</p>
+<h3 id="action-when-split-finished">Action When Split Finished</h3>
+<p><strong>Action</strong> decides what happens when it is finished:</p>
+<ul>
+<li><strong>Play a Sound</strong>: plays the chosen
+<strong>Sound</strong>. Click <strong>▶</strong> to listen to it. Choose
+<strong>Custom Sound File</strong> at the end of the list to use a WAV
+file of your own, and select the file under <strong>Custom Sound
+File</strong>.</li>
+<li><strong>Message Box</strong>: shows a message with the name of the
+new file, or the number of new files.</li>
+<li><strong>None</strong>: does nothing. The <strong>Status</strong> box
+still says that it is done.</li>
+</ul>
+<h3 id="audio-quality">Audio Quality</h3>
+<p><strong>Optimize Audio for</strong> decides the quality of lossy
+audio: MP3, AAC and M4A, OGG, Opus and WMA files, and the sound of video
+files.</p>
+<ul>
+<li><strong>Quality (Recommended)</strong>: the best quality, with
+larger files.</li>
+<li><strong>Smaller File Size</strong>: smaller files, with lower
+quality.</li>
+</ul>
+<p>WAV and FLAC are lossless and not affected.</p>
+<h3 id="overwrite-media-file">Overwrite Media File</h3>
+<p>Used by <a href="#overwrite-existing-file">Overwrite Existing
+File</a>.</p>
+<ul>
+<li><strong>Folder for the Original File</strong>: where the original is
+moved to. Leave it empty for <code>_old</code>. A name without a path is
+a subfolder next to the media file. A full path can contain variables
+such as <code>%USERPROFILE%</code>.</li>
+<li><strong>Set the Folder to Hidden</strong>: when checked (the
+default), the folder is hidden in File Explorer, so it doesn’t clutter
+the folder with your files.</li>
+</ul>
+<h2 id="create-shortcut">Create Shortcut</h2>
+<p><strong>Tools &gt; Create Shortcut…</strong> makes a shortcut to the
+program you are running now:</p>
+<ul>
+<li><strong>Desktop</strong>, <strong>Start Menu (Programs)</strong>
+and/or <strong>Send To menu</strong>: where to put it. With the Send To
+shortcut you can right-click a media file in File Explorer, choose
+<strong>Send to &gt; Split Media Files</strong>, and the file is opened
+here.</li>
+<li><strong>Current user only</strong> or <strong>All users</strong>:
+for whom. All users may require administrator privileges. The Send To
+shortcut is always for the current user only.</li>
+</ul>
+<h2 id="command-line">Command Line</h2>
+<p>You can start Split Media Files from a shortcut, a script or another
+program. Options work like the ones in FFmpeg, and the file is the first
+thing: either just its path, or after <code>-i</code>.</p>
+<pre><code>SplitMediaFiles.exe &quot;C:\Videos\MyClip.mp4&quot;
+SplitMediaFiles.exe -i &quot;C:\Videos\MyClip.mp4&quot; -ss 1:30 -to 4:00 -fadein 2 -fadeout 3</code></pre>
+<table>
+<colgroup>
+<col style="width: 47%" />
+<col style="width: 52%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-i file</code></td>
+<td>The media file (the path alone works too)</td>
+</tr>
+<tr>
+<td><code>-ss time</code></td>
+<td>Start of the range to keep</td>
+</tr>
+<tr>
+<td><code>-to time</code></td>
+<td>End of the range to keep</td>
+</tr>
+<tr>
+<td><code>-fadein seconds</code></td>
+<td>Fade in length</td>
+</tr>
+<tr>
+<td><code>-fadeout seconds</code></td>
+<td>Fade out length</td>
+</tr>
+<tr>
+<td><code>-remove</code></td>
+<td><code>-ss</code> and <code>-to</code> (both needed) are the range to
+cut out, instead of the one to keep</td>
+</tr>
+<tr>
+<td><code>-split &quot;1:30;4:00&quot;</code></td>
+<td>Cut the file at these times, in separate files</td>
+</tr>
+<tr>
+<td><code>-overwrite</code></td>
+<td>Replace the original with the result, see <a href="#overwrite-existing-file">Overwrite Existing File</a></td>
+</tr>
+<tr>
+<td><code>-run</code></td>
+<td>Do the work and close, keeping the original</td>
+</tr>
+</tbody>
+</table>
+<p>Times are written as described in <a href="#time-formats">Time
+Formats</a>.</p>
+<p><strong>Without <code>-overwrite</code> and
+<code>-run</code></strong>, the window opens with all the values filled
+in, and you check them and click <strong>Start</strong>. The suggested
+file name gets <code>(trimmed)</code> or, with <code>-remove</code>,
+<code>(cut)</code> added to the name, so it doesn’t replace the
+original.</p>
+<p><strong>With <code>-overwrite</code> or <code>-run</code></strong>,
+the program works by itself without asking: the window only shows what
+is going on and closes when it is finished. Only <strong>Cancel</strong>
+can be used. <code>-run</code> saves the new files next to the original,
+named <code>(trimmed)</code>, <code>(cut)</code> or
+<code>- part1</code>, <code>- part2</code> and so on. It needs something
+to do: <code>-ss</code> and/or <code>-to</code>, <code>-remove</code> or
+<code>-split</code>. Messages that would be shown in windows are written
+to <code>command-line.log</code> in the <a href="#log-files">log
+folder</a> instead, and the program never overwrites an existing file by
+itself.</p>
+<p>The exit code tells a script how it went: <code>0</code> done,
+<code>-1</code> failed and <code>-2</code> canceled.</p>
+<p>Some options can’t be combined: <code>-split</code> can’t be used
+with <code>-overwrite</code> (the original is never replaced when it is
+split) or <code>-remove</code>. With <code>-ss</code> and
+<code>-to</code>, the times of <code>-split</code> have to be inside
+that range.</p>
+<h2 id="keyboard-shortcuts">Keyboard Shortcuts</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>F1</strong></td>
+<td>Open this help</td>
+</tr>
+<tr>
+<td><strong>Enter</strong></td>
+<td>Start</td>
+</tr>
+<tr>
+<td><strong>Ctrl+E</strong></td>
+<td>Start</td>
+</tr>
+<tr>
+<td><strong>Ctrl+O</strong></td>
+<td>Open File (the first new file)</td>
+</tr>
+<tr>
+<td><strong>Ctrl+Shift+O</strong></td>
+<td>Open Folder</td>
+</tr>
+<tr>
+<td><strong>Alt+B</strong></td>
+<td>Browse for a media file</td>
+</tr>
+<tr>
+<td><strong>F6</strong></td>
+<td>Go to the <strong>Media File</strong> field</td>
+</tr>
+</tbody>
+</table>
+<p>When you click in a text field, its text is selected, so you can
+replace it by typing.</p>
+<h2 id="log-files">Log Files</h2>
+<p>Split Media Files writes a log of what FFmpeg did every time you
+click <strong>Start</strong>. The logs are kept in
+<code>%AppData%\SweWolfSoftware\SplitMediaFiles\Logs</code>, in files
+named <code>split_</code> followed by the date and time. The log of the
+latest run can be opened with <strong>Open Log File</strong>.</p>
+<p>Problems with a command-line run (where no message windows are shown)
+are written to <code>command-line.log</code> in the same folder.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p><strong>“FFmpeg not found.”</strong> Split Media Files can’t find
+<code>ffmpeg.exe</code>. Put it in the same folder as Split Media Files,
+or install FFmpeg so that it is on the system PATH. See <a href="#what-you-need">What You Need</a>.</p>
+<p><strong>“Could not determine the duration of the input
+file.”</strong> FFmpeg couldn’t read the file. It may be damaged, or not
+a media file. Also check that <code>ffprobe.exe</code> is in the same
+folder as <code>ffmpeg.exe</code>.</p>
+<p><strong>“… failed: FFmpeg exited with code …”</strong> Something went
+wrong inside FFmpeg. Click <strong>Open Log File</strong> and look near
+the end of the log for lines with “Error” in them. They usually say what
+the problem is.</p>
+<p><strong>“… contains the character …, which is not allowed in file and
+folder names.”</strong> The output file or folder name contains a
+character Windows doesn’t allow, such as <code>?</code>, <code>*</code>,
+<code>:</code> or <code>|</code>. Remove it and try again. (A
+<code>?</code> in the file name is only allowed as a <a href="#naming-the-files">number placeholder</a>.)</p>
+<p><strong>“Cannot create a video file from an audio file.”</strong> An
+audio file can only be saved as an audio file. Choose an audio type
+under <strong>Output File Type</strong>.</p>
+<p><strong>“The output file cannot be the same as the input
+file.”</strong> Change the <strong>Output Folder</strong> or the
+<strong>Output File Name(s)</strong>, or use <a href="#overwrite-existing-file">Overwrite Existing File</a> if you want
+to replace the original.</p>
+<p><strong>The Scene Detect option is gray.</strong> <strong>Scene
+Detect</strong> is only for video files. Choose a video file as
+<strong>Media File</strong>.</p>
+<p><strong>“The range to remove must be inside the file.”</strong>
+<strong>Remove from</strong> can’t be at the very start of the file and
+<strong>Remove to</strong> can’t be at the very end. Use <strong>Trim to
+a Range</strong> to remove the beginning or the end.</p>
+<p><strong>The size of the new file is very different from the
+original.</strong> The file is encoded again, with the settings of the
+output type. Choose <strong>Smaller File Size</strong> under
+<strong>Audio Quality</strong> in <a href="#settings">Settings</a> for
+smaller audio.</p>
+</body>
+</html>

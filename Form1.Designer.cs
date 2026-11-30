@@ -74,6 +74,8 @@ partial class Form1
         menuCreateShortcut = new ToolStripMenuItem();
         menuSettings = new ToolStripMenuItem();
         helpToolStripMenuItem = new ToolStripMenuItem();
+        menuViewHelp = new ToolStripMenuItem();
+        menuViewHelpSeparator = new ToolStripSeparator();
         aboutToolStripMenuItem = new ToolStripMenuItem();
         menuNewVersion = new ToolStripMenuItem();
         btnOpenLogFile = new Button();
@@ -541,13 +543,26 @@ partial class Form1
         // 
         // helpToolStripMenuItem
         // 
-        helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { aboutToolStripMenuItem });
+        helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { menuViewHelp, menuViewHelpSeparator, aboutToolStripMenuItem });
         helpToolStripMenuItem.Name = "helpToolStripMenuItem";
         helpToolStripMenuItem.Size = new Size(44, 20);
         helpToolStripMenuItem.Text = "Help";
         // 
+        // menuViewHelp
+        //
+        menuViewHelp.Name = "menuViewHelp";
+        menuViewHelp.ShortcutKeys = Keys.F1;
+        menuViewHelp.Size = new Size(205, 22);
+        menuViewHelp.Text = "Split Media Files Help";
+        menuViewHelp.Click += menuViewHelp_Click;
+        //
+        // menuViewHelpSeparator
+        //
+        menuViewHelpSeparator.Name = "menuViewHelpSeparator";
+        menuViewHelpSeparator.Size = new Size(202, 6);
+        //
         // aboutToolStripMenuItem
-        // 
+        //
         aboutToolStripMenuItem.Name = "aboutToolStripMenuItem";
         aboutToolStripMenuItem.Size = new Size(107, 22);
         aboutToolStripMenuItem.Text = "About";
@@ -670,6 +685,8 @@ partial class Form1
     private ToolStripMenuItem menuCreateShortcut;
     private ToolStripMenuItem menuSettings;
     private ToolStripMenuItem helpToolStripMenuItem;
+    private ToolStripMenuItem menuViewHelp;
+    private ToolStripSeparator menuViewHelpSeparator;
     private ToolStripMenuItem aboutToolStripMenuItem;
     private ToolStripMenuItem menuNewVersion;
     private Button btnOpenLogFile;

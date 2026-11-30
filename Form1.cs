@@ -2603,6 +2603,8 @@ public partial class Form1 : Form
         form.ShowDialog(this);
     }
 
+    private void menuViewHelp_Click(object? sender, EventArgs e) => HelpFiles.OpenHelp(AppTitle);
+
     private void aboutToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         using var form = new AboutForm();

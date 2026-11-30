@@ -23,6 +23,15 @@
     <EmbeddedResource Include="Resources\*.wav">
       <LogicalName>Sounds/%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <!-- Help > Split Media Files Help (F1). Rebuild it from help.md with docs\build-help.cmd -->
+    <Content Include="docs\help.html" Link="Help\help.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- Also embedded in the exe: HelpFiles.cs saves it to %AppData% and opens it when the Help
+         folder is not next to the exe (the single-file release) -->
+    <EmbeddedResource Include="docs\help.html">
+      <LogicalName>Help/help.html</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>
