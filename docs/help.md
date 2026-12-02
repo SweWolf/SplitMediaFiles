@@ -149,9 +149,9 @@ and type of the original.
 
 This is done safely:
 
-1. The new file is first made in a folder called `_new` next to the original.
-2. When it is complete, the original is moved to a folder called `_old` next to it (you can change
-   this folder in [Settings](#settings)), and the new file takes its place.
+1. The new file is first made in a subfolder called `_new`, inside the folder of the original.
+2. When it is complete, the original is moved to a subfolder called `_old`, also inside the folder of
+   the original (you can change this folder in [Settings](#settings)), and the new file takes its place.
 3. Nothing is ever overwritten in `_old`: if a file with that name is already there, the original
    gets a name like `Song (2).mp3`.
 
@@ -318,7 +318,7 @@ WAV and FLAC are lossless and not affected.
 Used by [Overwrite Existing File](#overwrite-existing-file).
 
 - **Folder for the Original File**: where the original is moved to. Leave it empty for `_old`. A name
-  without a path is a subfolder next to the media file. A full path can contain variables such as
+  without a path is a subfolder inside the media file's folder. A full path can contain variables such as
   `%USERPROFILE%`.
 - **Set the Folder to Hidden**: when checked (the default), the folder is hidden in File Explorer, so
   it doesn't clutter the folder with your files.

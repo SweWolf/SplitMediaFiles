@@ -200,10 +200,12 @@ Type</strong> and <strong>Output File Name(s)</strong> are then not
 used: the new file has the name and type of the original.</p>
 <p>This is done safely:</p>
 <ol type="1">
-<li>The new file is first made in a folder called <code>_new</code> next
-to the original.</li>
-<li>When it is complete, the original is moved to a folder called
-<code>_old</code> next to it (you can change this folder in <a href="#settings">Settings</a>), and the new file takes its place.</li>
+<li>The new file is first made in a subfolder called <code>_new</code>,
+inside the folder of the original.</li>
+<li>When it is complete, the original is moved to a subfolder called
+<code>_old</code>, also inside the folder of the original (you can
+change this folder in <a href="#settings">Settings</a>), and the new
+file takes its place.</li>
 <li>Nothing is ever overwritten in <code>_old</code>: if a file with
 that name is already there, the original gets a name like
 <code>Song (2).mp3</code>.</li>
@@ -433,8 +435,8 @@ File</a>.</p>
 <ul>
 <li><strong>Folder for the Original File</strong>: where the original is
 moved to. Leave it empty for <code>_old</code>. A name without a path is
-a subfolder next to the media file. A full path can contain variables
-such as <code>%USERPROFILE%</code>.</li>
+a subfolder inside the media file’s folder. A full path can contain
+variables such as <code>%USERPROFILE%</code>.</li>
 <li><strong>Set the Folder to Hidden</strong>: when checked (the
 default), the folder is hidden in File Explorer, so it doesn’t clutter
 the folder with your files.</li>
