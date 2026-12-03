@@ -1,57 +1,69 @@
 # Split Media Files
 
-A clean Windows desktop application that splits an audio or video file into one or more output files — trim a range, cut into equal-length chunks, or divide into an exact number of pieces.
+A Windows desktop application that cuts an audio or video file into pieces. Keep only a part of a file, cut a section out of the middle, or split the file into several files: of equal length, a given number of pieces, at times you choose, or at the scene changes of a video.
 
 ---
 
 ## Features
 
-- **Browse, drag & drop, or pass as an argument** — pick the Media File via the browse button, drag a file from Windows Explorer onto the textbox or anywhere in the Input group box, or launch the app with a file path as a command-line argument
-- **Length display** — once a Media File is picked, its duration is shown next to it (e.g. `Length: 1:48:12`, `Length: 3:48`, `Length: 59 s`)
-- **Trim a range** — optionally limit the split to a Start at/End at window instead of using the complete file, with optional fade in/out
-- **Split into segments** — choose either:
-  - a fixed **length per segment** (`h:mm:ss`, `m:ss`, or plain/fractional seconds — dot or comma decimal), with any remainder going into the last segment, or
-  - a fixed **number of segments**, each as close to equal length as possible (rounded to whole seconds)
-- **Fades stay at the true edges** — when segmenting, fade in only applies to the very start of the first segment and fade out only to the very end of the last one, so internal cuts stay clean
-- **Flexible output naming** — a `?` or `#` run in the output filename (e.g. `Output??`) is replaced with a zero-padded segment number (`Output01`, `Output02`, …); without a placeholder, files are named `Output - part1`, `Output - part2`, …
-- **Output folder is optional** — leave it blank to save alongside the input file, or pick a different one
-- **Output File Type dropdown** — lists every supported output format; picking one sets the Output File Name's extension. Typing your own extension directly into the name always wins over the dropdown
-- **Audio and video support** — split audio into audio, video into video, or extract just the audio from a video file by giving the output an audio extension; converting an audio file into a video is intentionally not supported
-- **Auto-create the output folder** — if the destination folder (or any of its parent folders) doesn't exist yet, you're asked whether to create it before the split starts
-- **Live progress bar** — shows overall progress across all segments as a percentage with an estimated time remaining
-- **Cancel at any time** — cancelling deletes the segment currently being written; already-completed segments are kept
-- **Overwrite protection** — if any output file already exists, a confirmation dialog appears before overwriting
-- **Post-split shortcuts** — after splitting, three buttons appear: **Open File** (play the first output file), **Open Folder** (open Explorer with it selected), and **Open Log File** (view the FFmpeg output log)
-- **Create Shortcut** — easily add the app to your Desktop, Start Menu, or Send To menu via Setup → Create Shortcut
+- **Browse, drag and drop, or pass as an argument**: pick the **Media File** with the browse button, drag a file from File Explorer onto the field or anywhere in the **Input** area, or start the app with a file path as an argument (for example from the Send To menu)
+- **Length display**: once a file is picked, its duration is shown next to it (for example `Length: 1:48:12`, `Length: 3:48` or `Length: 59 s`)
+- **Trim to a Range**: use only a part of the file, with optional fade in and fade out
+- **Remove a Range**: cut a section out of the middle; the part before it and the part after it are joined into one new file, with optional fades at the cut
+- **Split into Segments**: choose how to cut:
+  - **Length**: every file has a fixed length (`h:mm:ss`, `m:ss` or seconds), with the remainder in the last file
+  - **Number of Segments**: a fixed number of files, each as close to equal length as possible
+  - **Scene Detect**: cut a video where the scene changes (needs the free [PySceneDetect](https://www.scenedetect.com)), with an optional window where you can check and edit the scenes before the file is cut
+  - **Split at Timestamps**: type the times where the file is cut, for example `1:30; 4:00; 7:15` or `25%; 50%; 75%`
+- **Flexible time input**: times can be written as seconds, `m:ss`, `h:mm:ss` or a percentage of the file's length (dot or comma as the decimal sign)
+- **Fades stay at the true edges**: when splitting, the fade in only applies to the very start of the first file and the fade out only to the very end of the last one, so the cuts in between stay clean
+- **Flexible output naming**: a `?` or `#` run in the output name (for example `Output??`) is replaced with a zero-padded number (`Output01`, `Output02`, ...); without one, the files are named `Output - part1`, `Output - part2`, ...
+- **Overwrite Existing File**: let the result replace the original, for example to trim a recording in place. It is done safely: the new file is made in a `_new` folder and the original is moved to an `_old` folder, so nothing is lost
+- **Audio and video**: split audio into audio, video into video, or save only the sound of a video by choosing an audio output type. The **Output File Type** list sets the extension of the output name
+- **Optional output folder**: leave it empty to save next to the original, or choose another one
+- **Safety checks** before the work starts: offers to create a missing output folder, asks before overwriting an existing file, and catches names that are not allowed in Windows file names
+- **Live progress bar** with estimated remaining time, and **Cancel** at any time (the file being written is deleted; finished files are kept)
+- **After splitting**: **Open File**, **Open Folder** and **Open Log File** buttons, and a sound or message when it is finished. If SweWolf Media Player or SweWolf File Explorer is found next to the app, they are used for **Open File** and **Open Folder**
+- **Settings** (**Tools > Settings**): check for a new version at startup, default output folder, PySceneDetect location, what happens when a split is finished (sound or message), audio quality, and where the original goes when you overwrite it
+- **Create Shortcut** (**Tools > Create Shortcut...**): add the app to your Desktop, Start Menu or Send To menu
+- **Keyboard shortcuts**, for example Ctrl+E to start
+- **Help** (**Help > Split Media Files Help**, F1): a complete user guide
+- **Log files** for every run, opened with **Open Log File**
+- **Update check**: a green **New Version Available** item appears in the menu bar when a newer version is on GitHub (can be turned off in Settings)
 
 ---
 
 ## Requirements
 
 - **Windows 10 / 11**
-- **.NET 10 Runtime** ([download](https://dotnet.microsoft.com/download))
-- **FFmpeg** — place `ffmpeg.exe` (and `ffprobe.exe`) next to the application, or install it anywhere on your system PATH
+- **.NET 10 Desktop Runtime** ([download](https://dotnet.microsoft.com/download)), only for the small download; the standalone EXE includes it
+- **FFmpeg**: place `ffmpeg.exe` (and `ffprobe.exe`) next to the application, or install it so that it is on the system PATH (`C:\Program Files\FFmpeg\bin` is also checked)  
   ([download FFmpeg](https://ffmpeg.org/download.html))
+- **PySceneDetect**, only for **Scene Detect** ([download](https://www.scenedetect.com))
 
-### Supported formats
+### Supported Formats
 
 | Audio | Video |
 |---|---|
 | `.mp3` `.wav` `.aac` `.m4a` `.flac` `.ogg` `.opus` `.wma` | `.mp4` `.m4v` `.mov` `.mkv` `.avi` `.webm` `.flv` `.wmv`, `.rm` `.rmvb` (input only) |
 
-`.rm`/`.rmvb` (RealMedia) can only be used as the input file — FFmpeg can decode old RealVideo/RealAudio content, but it has no encoder for writing new RealMedia files, so they can't be picked as an output format.
+`.rm` and `.rmvb` (RealMedia) can only be used as the input file: FFmpeg can read old RealVideo and RealAudio content, but it has no encoder for writing new RealMedia files.
+
+The new files are always encoded again, so that the cuts are exact and the fades work.
 
 ---
 
 ## Usage
 
-1. Select or type the path to a **Media File**
-2. Optionally uncheck **Use the Complete File** to trim a Start at/End at range (with optional fade in/out)
-3. Optionally check **Split into segments** and choose a **Length** or a **Number of Segments**
-4. Confirm the **Output File Name** (auto-filled from the input, but can be changed — use `?`/`#` for custom segment numbering) and **Output File Type**; optionally set an **Output Folder** (blank = same folder as the input file)
-5. Click **Split**
+1. Choose or drag in a **Media File**
+2. Optionally check **Trim to a Range** or **Remove a Range**, and fill in the times
+3. Optionally check **Split into Segments** and choose how to cut
+4. Check the **Output File Name(s)** and **Output File Type** (filled in automatically, but you can change them), and optionally an **Output Folder** (empty = the folder of the original)
+5. Click **Start**
 
-### Command-line
+For all the details, press **F1** in the application or see [docs/help.md](docs/help.md).
+
+### Command Line
 
 You can pass a media file directly as an argument, for example via a shortcut or the Send To menu:
 
@@ -59,20 +71,22 @@ You can pass a media file directly as an argument, for example via a shortcut or
 SplitMediaFiles.exe "C:\Videos\MyClip.mp4"
 ```
 
-The application will open with that file pre-loaded as the Media File.
+The application opens with that file already chosen. Options such as `-ss`, `-to`, `-split`, `-remove`, `-overwrite` and `-run` fill in the values or do the work without a window, and the exit code tells a script how it went. See **Command Line** in the help.
 
 ---
 
 ## Built With
 
 - [.NET 10 / Windows Forms](https://dotnet.microsoft.com/)
-- [FFmpeg](https://ffmpeg.org/) — media splitting/conversion engine
+- [FFmpeg](https://ffmpeg.org/): media splitting and conversion engine
+- [PySceneDetect](https://www.scenedetect.com): scene detection (optional)
+- [Pandoc](https://pandoc.org/): builds the help file from Markdown
 
 ---
 
 ## License
 
-To be decided at first public release.
+[MIT License](LICENSE)
 
 ## Support
 
