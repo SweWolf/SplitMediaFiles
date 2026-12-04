@@ -2,6 +2,8 @@
 
 A Windows desktop application that cuts an audio or video file into pieces. Keep only a part of a file, cut a section out of the middle, or split the file into several files: of equal length, a given number of pieces, at times you choose, or at the scene changes of a video.
 
+![The Split Media Files main window, with a video file chosen and Split into Segments checked](Assets/Screenshot.png)
+
 ---
 
 ## Features
